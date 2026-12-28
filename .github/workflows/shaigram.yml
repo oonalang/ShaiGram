@@ -39,3 +39,61 @@ jobs:
             patches/build/release/*.mpp
             patches/build/release/SHA256SUMS.txt
           if-no-files-found: error
+      - name: Download and verify Morphe and Instagram ARM64
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/shaigram"
+          cd "$RUNNER_TEMP/shaigram"
+          curl --retry 3 -fsSL https://github.com/MorpheApp/morphe-desktop/releases/download/v2.9.0/morphe-desktop-2.9.0-all.jar -o morphe.jar
+          echo '3da858a137836cf0c98499183320d8689a4df90c7fc62e560156ff6c9d4b54bd  morphe.jar' | sha256sum -c -
+          for query in 'versionCode=386614099&nc=arm64-v8a&sv=28' 'version=latest'; do
+            if curl --retry 2 -fsSL --max-time 300 "https://d.apkpure.net/b/XAPK/com.instagram.android?$query" -o stock.xapk && echo 'f6690c7feac97060f1dfc456cfeb06cbf2ffa7d4a224b0c5a8d98ef114428746  stock.xapk' | sha256sum -c -; then
+              break
+            fi
+          done
+          echo 'f6690c7feac97060f1dfc456cfeb06cbf2ffa7d4a224b0c5a8d98ef114428746  stock.xapk' | sha256sum -c -
+      - name: Apply SHAIGRAM and merge splits
+        shell: bash
+        run: |
+          set -euo pipefail
+          bundle=( "$PWD"/patches/build/release/patches-*.mpp )
+          cd "$RUNNER_TEMP/shaigram"
+          java -Xmx6g -jar morphe.jar patch -p "${bundle[0]}" -e "Resizable windows" --unsigned -o unsigned.apk -t tmp -r result.json stock.xapk
+          jq -e '.success and .packageName=="com.instagram.android" and .packageVersion=="460.0.0.45.74" and (.appliedPatches|length)>0' result.json
+      - name: Align, sign and verify APK
+        shell: bash
+        env:
+          SIGNING_STORE: ${{ secrets.SHAIGRAM_KEYSTORE_BASE64 }}
+          SIGNING_PASSWORD: ${{ secrets.SHAIGRAM_KEYSTORE_PASSWORD }}
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/shaigram"
+          umask 077
+          trap 'rm -f signing.p12' EXIT
+          export PATH="$ANDROID_HOME/build-tools/36.0.0:$PATH"
+          if [[ -z "$SIGNING_STORE" && -z "$SIGNING_PASSWORD" ]]; then
+            echo "::warning::Using a temporary signing key. Future APKs require a clean install."
+            export SIGNING_PASSWORD="$(openssl rand -hex 24)"
+            keytool -genkeypair -alias shaigram -keystore signing.p12 -storetype PKCS12 -storepass:env SIGNING_PASSWORD -keyalg RSA -keysize 3072 -validity 10000 -dname "CN=SHAIGRAM CI"
+          else
+            test -n "$SIGNING_STORE" && test -n "$SIGNING_PASSWORD" || exit 1
+            printf '%s' "$SIGNING_STORE" | base64 --decode > signing.p12
+          fi
+          mkdir output
+          zipalign -f -P 16 4 unsigned.apk aligned.apk
+          apk=output/SHAIGRAM-460-arm64.apk
+          apksigner sign --ks signing.p12 --ks-key-alias shaigram --ks-pass env:SIGNING_PASSWORD --key-pass env:SIGNING_PASSWORD --out "$apk" aligned.apk
+          zipalign -c -P 16 4 "$apk"
+          apksigner verify --verbose --print-certs "$apk"
+          unzip -tq "$apk"
+          cd output
+          sha256sum *.apk > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHAIGRAM-APK-arm64-${{ github.run_number }}
+          path: |
+            ${{ runner.temp }}/shaigram/output/*.apk
+            ${{ runner.temp }}/shaigram/output/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
