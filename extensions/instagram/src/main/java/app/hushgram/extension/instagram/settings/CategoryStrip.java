@@ -234,7 +234,7 @@ final class CategoryStrip extends Preference {
             ImageView icon = new ImageView(context);
             icon.setImageDrawable(SettingsIcons.icon(context, iconCode, open ? colors.accent : colors.heading));
             icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-            int size = Math.round(18 * density);
+            int size = Math.round(22 * density);
             chip.addView(icon, new LinearLayout.LayoutParams(size, size));
         }
 

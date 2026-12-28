@@ -17,8 +17,8 @@ import android.preference.Preference;
  */
 final class CategoryTiles {
     /** A row's tile, and how far its glyph sits in from the tile's edge. */
-    static final int TILE_DP = 30;
-    static final int GLYPH_INSET_DP = 6;
+    static final int TILE_DP = 34;
+    static final int GLYPH_INSET_DP = 5;
     static final int RADIUS_DP = 8;
     /** The tile at the start of a category's page, the size of the home page's logo. */
     static final int HERO_TILE_DP = SettingsHeader.LOGO_DP;

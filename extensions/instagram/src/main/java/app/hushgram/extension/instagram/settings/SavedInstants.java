@@ -111,19 +111,25 @@ final class SavedInstants {
                 String name=user.getText().toString().trim().replaceFirst("^@","");
                 if(!name.matches("[a-zA-Z0-9._]{1,30}")){toast(a,"Enter a username");return;}
                 Calendar date=Calendar.getInstance();
-                DatePickerDialog picker=new DatePickerDialog(a,(view,y,m,day)->{
+                DatePicker picker=new DatePicker(new android.view.ContextThemeWrapper(a,
+                        ScreenColors.current().background == android.graphics.Color.BLACK
+                        ? android.R.style.Theme_Material : android.R.style.Theme_Material_Light));
+                picker.setMaxDate(System.currentTimeMillis());
+                picker.setMinDate(System.currentTimeMillis()-364L*86400000L);
+                ScrollView scroll=new ScrollView(a);
+                scroll.addView(picker);
+                new ShaiSheet(a).heading("Viewing date").setView(scroll)
+                        .setNegativeButton("Cancel",null).setPositiveButton("Add Instant",(dialog,which)->{
+                    picker.clearFocus();
                     if(!account.equals(ChatAccounts.active()))return;
-                    date.set(y,m,day);
+                    date.set(picker.getYear(),picker.getMonth(),picker.getDayOfMonth());
                     try{
                         a.getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
                         JSONArray row=new JSONArray().put(name).put(date.getTimeInMillis()).put(u.toString());
                         a.getSharedPreferences(KEY,0).edit().putString(account+"/"+u,row.toString()).apply();
                         open(page,365);
                     }catch(RuntimeException ex){toast(a,"Choose a local file that allows persistent access.");}
-                },date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH));
-                picker.getDatePicker().setMaxDate(System.currentTimeMillis());
-                picker.getDatePicker().setMinDate(System.currentTimeMillis()-364L*86400000L);
-                picker.show();
+                }).show();
             }).show();
     }
 }

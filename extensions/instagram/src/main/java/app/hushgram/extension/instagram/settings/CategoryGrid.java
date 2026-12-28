@@ -136,10 +136,10 @@ final class CategoryGrid extends Preference {
         ImageView icon = new ImageView(context);
         icon.setImageDrawable(SettingsIcons.icon(context, section.icon, android.graphics.Color.WHITE));
         icon.setBackground(CategoryTiles.tile(context, CategoryTiles.of(section), 8));
-        int inset = Math.round(8 * density);
+        int inset = Math.round(6 * density);
         icon.setPadding(inset,inset,inset,inset);
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = Math.round(32 * density);
+        int size = Math.round(36 * density);
         tile.addView(icon, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(context);
