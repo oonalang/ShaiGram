@@ -1,0 +1,40 @@
+name: Build SHAIGRAM
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: shaigram-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: android-actions/setup-android@v3
+      - run: sdkmanager "platforms;android-35" "platforms;android-36" "platforms;android-37" "build-tools;36.0.0"
+      - name: Generate patch list
+        run: bash gradlew --stacktrace :patches:generatePatchesList
+      - name: Build Android bundle
+        run: bash gradlew --stacktrace :patches:buildAndroid
+      - name: Verify bundle
+        run: |
+          cd patches/build/release
+          unzip -tq patches-*.mpp
+          sha256sum patches-*.mpp > SHA256SUMS.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SHAIGRAM-460-${{ github.run_number }}
+          path: |
+            patches/build/release/*.mpp
+            patches/build/release/SHA256SUMS.txt
+          if-no-files-found: error
