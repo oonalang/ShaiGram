@@ -458,3 +458,57 @@ private fun Instruction.viewerRead(type: String): Int? {
         else -> null
     }
 }
+
+internal fun instantPhotoMenu460() {
+    val helper = "$EXTENSION_PACKAGE/download/InstantPhoto;"
+    val viewer = classDefByOrNull("LX/0VtM;")?.methods?.singleOrNull { it.name == "A00" } ?: return
+    val factory = classDefByOrNull("LX/0UBb;")?.methods?.singleOrNull { it.name == "A00" } ?: return
+    val clicks = classDefByOrNull("LX/0alj;")?.methods?.singleOrNull { it.name == "invoke" } ?: return
+    fun Method.site(owner: String, name: String): Int {
+        val code = implementation?.instructions?.toList() ?: return -1
+        return code.indexOfFirst {
+            when (val ref = (it as? ReferenceInstruction)?.reference) {
+                is MethodReference -> ref.definingClass == owner && ref.name == name
+                is FieldReference -> ref.definingClass == owner && ref.name == name
+                else -> false
+            }
+        }
+    }
+    val profile = viewer.site("LX/0UBb;", "A00")
+    val create = factory.site("LX/08DZ;", "A00")
+    val select = clicks.site("LX/0Rv2;", "A03")
+    if (profile < 0 || create < 0 || select < 0) return
+    val code = viewer.implementation!!.instructions.toList()
+    val add = code.getOrNull(profile + 2) as? FiveRegisterInstruction ?: return
+    if (add.registerC != 11 || add.registerD != 2 || add.opcode != Opcode.INVOKE_VIRTUAL) return
+    fun Method.edit() = mutableMethod(definingClass, name, parameterTypes.map(CharSequence::toString))
+    val make = factory.edit()
+    make.addInstructions(create, """
+        const-string v2, "Download Instant"
+        invoke-virtual {v2, v7}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+        move-result v2
+        if-eqz v2, :normal
+        invoke-static {}, ${helper}->current()I
+        move-result v12
+        const-string v9, "quick_snap_context_menu_download"
+        move-object/from16 v2, p0
+        const v3, 0x7f08107d
+        invoke-static {v2, v3}, LX/03y1;->A01(LX/0hA7;I)LX/07Wy;
+        move-result-object v3
+    """, ExternalLabel("normal",make.getInstruction(create)))
+    val render = viewer.edit()
+    render.addInstructions(profile + 3, """
+        move-object/from16 v2, v20
+        if-eqz v2, :next
+        iget-object v7, v2, LX/01UQ;->A0C:Ljava/lang/Integer;
+        invoke-static {v2, v7}, ${helper}->bind(Ljava/lang/Object;Ljava/lang/Integer;)I
+        move-result v2
+        if-eqz v2, :next
+        sget-object v7, LX/0Rv2;->A09:LX/0Rv2;
+        const-string v2, "Download Instant"
+        invoke-static {v0, v7, v2}, LX/0UBb;->A00(LX/0hA7;LX/0Rv2;Ljava/lang/String;)LX/0RGI;
+        move-result-object v2
+        invoke-virtual {v11, v2}, Ljava/util/AbstractCollection;->add(Ljava/lang/Object;)Z
+    """, ExternalLabel("next",render.getInstruction(profile + 3)))
+    clicks.edit().addInstructions(select, "invoke-static {v2}, ${helper}->select(I)V")
+}

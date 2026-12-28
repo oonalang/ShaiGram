@@ -131,7 +131,7 @@ public final class DmPreviews {
             if(!allowed(account,row.optString(0)))return;
             String time=row.optLong(2)>0 ? java.text.DateFormat.getDateTimeInstance(2,3).format(new java.util.Date(row.optLong(2))) : "Time unavailable";
             ShaiSheet preview=new ShaiSheet(a).heading(row.optString(3,"Unknown chat"))
-                    .setMessage(time+"\n\n"+row.optString(1)).setPositiveButton("Done",null).create();
+                    .setMessage(time+"\n\n"+row.optString(1)).setPositiveButton("Done",null);
             preview.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
             preview.show();
             a.getApplication().registerActivityLifecycleCallbacks(new PreviewDismiss(a,preview));
@@ -207,7 +207,7 @@ public final class DmPreviews {
                         dialog.setView(inbox(a,rows,account,thread));
                         if (thread == null) dialog.setPositiveButton("Disable and erase", (d,w) -> update(a,account,2));
                     }
-                    ShaiSheet shown = dialog.create();
+                    ShaiSheet shown = dialog;
                     shown.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
                     shown.show();
                     a.getApplication().registerActivityLifecycleCallbacks(new PreviewDismiss(a, shown));

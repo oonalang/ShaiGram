@@ -64,7 +64,7 @@ final class SavedInstants {
                     .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"})
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try{page.startActivityForResult(pick,PICK);}catch(RuntimeException ex){toast(a,"File picker unavailable");}
-            }).create();
+            });
         for(int n:new int[]{7,30,365}){
             TextView b=ShaiSheet.label(a,"",15,colors.title);
             b.setGravity(android.view.Gravity.CENTER);

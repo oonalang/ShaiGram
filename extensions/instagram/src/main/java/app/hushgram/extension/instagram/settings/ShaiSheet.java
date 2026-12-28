@@ -111,5 +111,4 @@ public final class ShaiSheet extends Dialog {
     public ShaiSheet setNegativeButton(String n,DialogInterface.OnClickListener l){return action(n,l,-2);}
     public ShaiSheet setNeutralButton(String n,DialogInterface.OnClickListener l){return action(n,l,-3);}
     public ShaiSheet setPositiveButton(String n,DialogInterface.OnClickListener l){return action(n,l,-1);}
-    public ShaiSheet create(){return this;}
 }

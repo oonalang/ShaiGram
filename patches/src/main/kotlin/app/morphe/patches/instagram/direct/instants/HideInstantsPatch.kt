@@ -56,6 +56,7 @@ val hideInstantsPatch = patch(
 
     execute {
         requireStatusMethod("instants")
+        instantPhotoMenu460()
         val gate = findInstantsGate()
         // Two finer switches keep Instants (#1269): one for the stack's "add Instants" card, one for
         // the viewer's switch to its camera after the last friend's Instant.
