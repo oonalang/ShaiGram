@@ -22,7 +22,7 @@ jobs:
           java-version: '21'
       - name: Use runner Android SDK
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "platforms;android-36" "platforms;android-37" "build-tools;36.0.0"
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "platforms;android-36" "build-tools;36.0.0"
       - name: Generate patch list
         run: bash gradlew --stacktrace :patches:generatePatchesList
       - name: Build Android bundle
