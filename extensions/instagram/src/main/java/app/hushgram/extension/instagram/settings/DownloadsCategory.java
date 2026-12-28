@@ -43,7 +43,8 @@ final class DownloadsCategory {
             PreferenceCategory downloads = category(screen, L10n.t("Downloads"), SettingsIcons.DOWNLOADS,
                     L10n.t("Save photos, videos and more, and choose where they go."));
             page.downloads = downloads;
-            android.preference.Preference library = new android.preference.Preference(context);
+            Row library = new Row(context);
+            library.setPersistent(false);
             library.setTitle("Saved Instants");
             library.setSummary("Browse local copies by username and viewing date");
             library.setOnPreferenceClickListener(p -> { SavedInstants.open(page, 30); return true; });

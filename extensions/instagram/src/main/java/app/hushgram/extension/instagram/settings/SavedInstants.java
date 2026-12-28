@@ -35,14 +35,29 @@ final class SavedInstants {
         LinearLayout box=new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         LinearLayout filters=new LinearLayout(a);
+        ScreenColors colors=ScreenColors.current();
+        int pad=ShaiSheet.dp(box,12);
+        filters.setPadding(6,6,6,6);
+        filters.setBackground(ShaiSheet.round(box,colors.iconSurface,13));
         box.addView(filters);
         ListView list=new ListView(a);
         ArrayList<String> labels=new ArrayList<>();
         for(JSONArray r:rows)labels.add("@"+r.optString(0)+"   ·   "+DateFormat.getDateInstance().format(new Date(r.optLong(1))));
         if(rows.isEmpty())labels.add("No saved Instants in this range");
-        list.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_list_item_1,labels));
-        box.addView(list);
-        AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Saved Instants").setView(box)
+        list.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_list_item_1,labels){
+            public android.view.View getView(int i, android.view.View old, android.view.ViewGroup parent){
+                TextView t=ShaiSheet.label(a,getItem(i),16,rows.isEmpty()?colors.summary:colors.title);
+                t.setPadding(0,pad,0,pad);
+                t.setMinHeight(rows.isEmpty()?pad*10:pad*5);
+                if(rows.isEmpty())t.setGravity(android.view.Gravity.CENTER);
+                return t;
+            }
+            public boolean isEnabled(int i){return !rows.isEmpty();}
+        });
+        list.setDivider(new android.graphics.drawable.ColorDrawable(colors.outline));
+        list.setDividerHeight(1);
+        box.addView(list,new LinearLayout.LayoutParams(-1,-2,1f));
+        ShaiSheet dialog=new ShaiSheet(a).heading("Saved Instants").setView(box)
             .setNegativeButton("Close",null).setPositiveButton("Add file",(d,w)->{
                 if(!account.equals(ChatAccounts.active()))return;
                 Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -51,17 +66,21 @@ final class SavedInstants {
                 try{page.startActivityForResult(pick,PICK);}catch(RuntimeException ex){toast(a,"File picker unavailable");}
             }).create();
         for(int n:new int[]{7,30,365}){
-            Button b=new Button(a);
+            TextView b=ShaiSheet.label(a,"",15,colors.title);
+            b.setGravity(android.view.Gravity.CENTER);
+            b.setSelected(days==n);
+            b.setTypeface(android.graphics.Typeface.create("sans-serif-medium",0));
+            b.setBackground(ShaiSheet.round(b,days==n?colors.rows:0,11));
             b.setText(n+"d");
             b.setEnabled(days!=n);
             b.setOnClickListener(v->{dialog.dismiss();open(page,n);});
-            filters.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+            filters.addView(b,new LinearLayout.LayoutParams(0,pad*4,1));
         }
         list.setOnItemClickListener((parent,v,i,id)->{
             if(rows.isEmpty() || !account.equals(ChatAccounts.active()))return;
             JSONArray row=rows.get(i);
             Uri uri=Uri.parse(row.optString(2));
-            new AlertDialog.Builder(a).setTitle(labels.get(i)).setPositiveButton("View",(d,w)->{
+            new ShaiSheet(a).heading(labels.get(i)).setPositiveButton("View",(d,w)->{
                 if(!account.equals(ChatAccounts.active()))return;
                 try{
                     String type=a.getContentResolver().getType(uri);
@@ -86,7 +105,8 @@ final class SavedInstants {
         EditText user=new EditText(a);
         user.setHint("Username");
         user.setSingleLine(true);
-        new AlertDialog.Builder(a).setTitle("Whose Instant?").setView(user).setNegativeButton("Cancel",null)
+        ShaiSheet.field(user);
+        new ShaiSheet(a).heading("Whose Instant?").setView(user).setNegativeButton("Cancel",null)
             .setPositiveButton("Viewing date",(d,w)->{
                 String name=user.getText().toString().trim().replaceFirst("^@","");
                 if(!name.matches("[a-zA-Z0-9._]{1,30}")){toast(a,"Enter a username");return;}

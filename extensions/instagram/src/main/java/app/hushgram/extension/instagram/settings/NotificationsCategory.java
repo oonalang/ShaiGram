@@ -49,7 +49,8 @@ final class NotificationsCategory {
                         : L10n.t("Let a chat's notifications open as a bubble over other apps."));
         if (groups) {
             if (build.contains(PatchFamily.MESSAGES_LOCK)) {
-                android.preference.Preference history = new android.preference.Preference(context);
+                Row history = new Row(context);
+            history.setPersistent(false);
                 history.setTitle("Message storage");
                 history.setSummary("Search notification text by sender or chat. Tap to preview.");
                 history.setOnPreferenceClickListener(p -> {

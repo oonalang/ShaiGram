@@ -1,7 +1,8 @@
 package app.hushgram.extension.instagram.direct;
 
 import android.app.Activity;
-import android.app.AlertDialog;
+import app.hushgram.extension.instagram.settings.ShaiSheet;
+import app.hushgram.extension.instagram.settings.ScreenColors;
 import android.app.Notification;
 import android.util.AtomicFile;
 import android.widget.Toast;
@@ -72,16 +73,21 @@ public final class DmPreviews {
         android.widget.LinearLayout box = new android.widget.LinearLayout(a);
         box.setOrientation(1);
         int pad = Math.round(16*a.getResources().getDisplayMetrics().density);
-        box.setPadding(pad,0,pad,0);
+        ScreenColors colors=ScreenColors.current();
         android.widget.EditText search = new android.widget.EditText(a);
         search.setHint("Search names and messages");
         search.setSingleLine(true);
+        ShaiSheet.field(search);
         box.addView(search);
         android.widget.TextView status = new android.widget.TextView(a);
+        status.setTextColor(colors.summary);
+        status.setTextSize(13);
         status.setPadding(0,pad/2,0,pad/2);
         box.addView(status);
         android.widget.ListView list = new android.widget.ListView(a);
-        box.addView(list,new android.widget.LinearLayout.LayoutParams(-1,Math.min(24*pad,a.getResources().getDisplayMetrics().heightPixels/2)));
+        list.setDivider(new android.graphics.drawable.ColorDrawable(colors.outline));
+        list.setDividerHeight(1);
+        box.addView(list,new android.widget.LinearLayout.LayoutParams(-1,Math.min(22*pad,a.getResources().getDisplayMetrics().heightPixels/2),1f));
         java.util.ArrayList<JSONArray> visible = new java.util.ArrayList<>();
         android.widget.ArrayAdapter<JSONArray> adapter = new android.widget.ArrayAdapter<JSONArray>(a,android.R.layout.simple_list_item_2,visible) {
             public android.view.View getView(int pos, android.view.View recycled, android.view.ViewGroup parent) {
@@ -91,6 +97,9 @@ public final class DmPreviews {
                 android.widget.TextView body = view.findViewById(android.R.id.text2);
                 name.setText(row.optString(3,"Unknown chat"));
                 name.setSingleLine(true);
+                name.setTextColor(colors.title);
+                body.setTextColor(colors.summary);
+                body.setTextSize(14);
                 name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
                 name.setTextSize(16);
                 body.setText(row.optString(1));
@@ -121,7 +130,7 @@ public final class DmPreviews {
             JSONArray row=visible.get(i);
             if(!allowed(account,row.optString(0)))return;
             String time=row.optLong(2)>0 ? java.text.DateFormat.getDateTimeInstance(2,3).format(new java.util.Date(row.optLong(2))) : "Time unavailable";
-            AlertDialog preview=new AlertDialog.Builder(a).setTitle(row.optString(3,"Unknown chat"))
+            ShaiSheet preview=new ShaiSheet(a).heading(row.optString(3,"Unknown chat"))
                     .setMessage(time+"\n\n"+row.optString(1)).setPositiveButton("Done",null).create();
             preview.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
             preview.show();
@@ -187,7 +196,7 @@ public final class DmPreviews {
                 a.runOnUiThread(() -> {
                     if (thread != null && (!thread.equals(ChatLocks.current()) || !account.equals(ChatLocks.currentAccount()))) return;
                     if (a.isFinishing() || a.isDestroyed() || !account.equals(ChatAccounts.active())) return;
-                    AlertDialog.Builder dialog = new AlertDialog.Builder(a).setTitle("Message storage")
+                    ShaiSheet dialog = new ShaiSheet(a).heading("Message storage")
                             .setNegativeButton("Close", null);
                     if (rows == null && thread != null) {
                         dialog.setMessage("Enable Message storage in Notifications to save future previews.");
@@ -198,7 +207,7 @@ public final class DmPreviews {
                         dialog.setView(inbox(a,rows,account,thread));
                         if (thread == null) dialog.setPositiveButton("Disable and erase", (d,w) -> update(a,account,2));
                     }
-                    AlertDialog shown = dialog.create();
+                    ShaiSheet shown = dialog.create();
                     shown.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
                     shown.show();
                     a.getApplication().registerActivityLifecycleCallbacks(new PreviewDismiss(a, shown));
@@ -210,8 +219,8 @@ public final class DmPreviews {
     }
     private static final class PreviewDismiss implements android.app.Application.ActivityLifecycleCallbacks {
         final Activity owner;
-        final AlertDialog dialog;
-        PreviewDismiss(Activity a, AlertDialog d) {
+        final ShaiSheet dialog;
+        PreviewDismiss(Activity a, ShaiSheet d) {
             owner=a;
             dialog=d;
             d.setOnDismissListener(x -> owner.getApplication().unregisterActivityLifecycleCallbacks(this));
