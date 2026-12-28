@@ -909,6 +909,10 @@ public final class HushgramPreferenceFragment extends PageNavigationAndLock {
     @Override
     public void onActivityResult(int code, int result, Intent data) {
         super.onActivityResult(code, result, data);
+        if (code == SavedInstants.PICK) {
+            if (result == android.app.Activity.RESULT_OK && data != null) SavedInstants.add(this,data);
+            return;
+        }
         if (code != documentCode) return;
         int request = documentRequest;
         if (isFontRequest(request)) {

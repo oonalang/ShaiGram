@@ -1,0 +1,227 @@
+package app.hushgram.extension.instagram.direct;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Notification;
+import android.util.AtomicFile;
+import android.widget.Toast;
+import app.hushgram.extension.shared.Utils;
+import app.hushgram.extension.shared.settings.HushgramPause;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import org.json.JSONArray;
+
+public final class DmPreviews {
+    private static final ExecutorService io = Executors.newSingleThreadExecutor();
+    private DmPreviews() {}
+
+    private static AtomicFile file(String account) {
+        if (account == null || !account.matches("[0-9]{1,30}")) throw new IllegalArgumentException();
+        return new AtomicFile(new File(Utils.getContext().getNoBackupFilesDir(), "dm-history-" + account));
+    }
+
+    private static JSONArray read(AtomicFile f) throws Exception {
+        try {
+            return new JSONArray(new String(f.readFully(), StandardCharsets.UTF_8));
+        } catch (java.io.FileNotFoundException absent) {
+            return null;
+        }
+    }
+
+    private static void save(AtomicFile f, JSONArray rows) throws Exception {
+        FileOutputStream stream = f.startWrite();
+        try {
+            stream.write(rows.toString().getBytes(StandardCharsets.UTF_8));
+            f.finishWrite(stream);
+        } catch (Exception e) {
+            f.failWrite(stream);
+            throw e;
+        }
+    }
+
+    private static boolean allowed(String account, String thread) {
+        return Utils.settingsReady() && !HushgramPause.isPaused() && account.equals(ChatAccounts.active())
+                && !MessagesLock.messagesLocked() && !ChatLocks.listed(account, thread)
+                && !HiddenChats.savedListed(account, thread);
+    }
+
+    static String sender(Notification n, String text) {
+        try {
+            android.os.Parcelable[] messages = n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+            if (messages != null && messages.length>0 && messages[messages.length-1] instanceof android.os.Bundle) {
+                android.os.Bundle latest = (android.os.Bundle) messages[messages.length-1];
+                android.os.Parcelable person = latest.getParcelable("sender_person");
+                CharSequence name = person instanceof android.app.Person ? ((android.app.Person)person).getName() : latest.getCharSequence("sender");
+                CharSequence body = latest.getCharSequence("text");
+                if (name == null) return null;
+                if (body != null && text.contentEquals(body)) return name.toString();
+            }
+        } catch (RuntimeException ignored) {}
+        CharSequence title = n.extras.getCharSequence(Notification.EXTRA_TITLE);
+        return title == null ? "Unknown chat" : "Chat · " + title;
+    }
+
+    static boolean matches(String sender, String body, String query) {
+        return (sender+" "+body).toLowerCase(java.util.Locale.ROOT).contains(query.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    private static android.view.View inbox(Activity a, JSONArray rows, String account, String thread) {
+        android.widget.LinearLayout box = new android.widget.LinearLayout(a);
+        box.setOrientation(1);
+        int pad = Math.round(16*a.getResources().getDisplayMetrics().density);
+        box.setPadding(pad,0,pad,0);
+        android.widget.EditText search = new android.widget.EditText(a);
+        search.setHint("Search names and messages");
+        search.setSingleLine(true);
+        box.addView(search);
+        android.widget.TextView status = new android.widget.TextView(a);
+        status.setPadding(0,pad/2,0,pad/2);
+        box.addView(status);
+        android.widget.ListView list = new android.widget.ListView(a);
+        box.addView(list,new android.widget.LinearLayout.LayoutParams(-1,Math.min(24*pad,a.getResources().getDisplayMetrics().heightPixels/2)));
+        java.util.ArrayList<JSONArray> visible = new java.util.ArrayList<>();
+        android.widget.ArrayAdapter<JSONArray> adapter = new android.widget.ArrayAdapter<JSONArray>(a,android.R.layout.simple_list_item_2,visible) {
+            public android.view.View getView(int pos, android.view.View recycled, android.view.ViewGroup parent) {
+                android.view.View view = recycled == null ? a.getLayoutInflater().inflate(android.R.layout.simple_list_item_2,parent,false) : recycled;
+                JSONArray row = getItem(pos);
+                android.widget.TextView name = view.findViewById(android.R.id.text1);
+                android.widget.TextView body = view.findViewById(android.R.id.text2);
+                name.setText(row.optString(3,"Unknown chat"));
+                name.setSingleLine(true);
+                name.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+                name.setTextSize(16);
+                body.setText(row.optString(1));
+                body.setMaxLines(2);
+                body.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                view.setPadding(pad/2,pad/2,pad/2,pad/2);
+                return view;
+            }
+        };
+        list.setAdapter(adapter);
+        Runnable refresh = () -> {
+            visible.clear();
+            for (int i=rows.length()-1;i>=0;i--) {
+                JSONArray row=rows.optJSONArray(i);
+                if(row==null || (thread!=null && !thread.equals(row.optString(0))) || !allowed(account,row.optString(0))) continue;
+                if(matches(row.optString(3,"Unknown chat"),row.optString(1),search.getText().toString())) visible.add(row);
+            }
+            status.setText(visible.isEmpty() ? "No matching previews" : visible.size()+" previews · Unsend status unknown");
+            adapter.notifyDataSetChanged();
+        };
+        search.addTextChangedListener(new android.text.TextWatcher(){
+            public void beforeTextChanged(CharSequence s,int start,int count,int after){}
+            public void onTextChanged(CharSequence s,int start,int before,int count){}
+            public void afterTextChanged(android.text.Editable s){refresh.run();}
+        });
+        refresh.run();
+        list.setOnItemClickListener((parent,v,i,id)->{
+            JSONArray row=visible.get(i);
+            if(!allowed(account,row.optString(0)))return;
+            String time=row.optLong(2)>0 ? java.text.DateFormat.getDateTimeInstance(2,3).format(new java.util.Date(row.optLong(2))) : "Time unavailable";
+            AlertDialog preview=new AlertDialog.Builder(a).setTitle(row.optString(3,"Unknown chat"))
+                    .setMessage(time+"\n\n"+row.optString(1)).setPositiveButton("Done",null).create();
+            preview.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+            preview.show();
+            a.getApplication().registerActivityLifecycleCallbacks(new PreviewDismiss(a,preview));
+        });
+        return box;
+    }
+
+    public static void record(String tag, Notification n) {
+        try {
+            if (n == null || n.extras == null || n.visibility == Notification.VISIBILITY_SECRET
+                    || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 || !MessagesLock.isMessage(n)
+                    || MessagesLock.isHidden(n) || ChatLocks.listedIn(n, tag)) return;
+            String account = ChatLocks.tagAccount(tag), thread = ChatLocks.tagThread(tag);
+            String owner = ChatLocks.accountOf(n);
+            if (account == null || thread == null || thread.isEmpty() || (owner != null && !owner.equals(account))
+                    || !allowed(account, thread)) return;
+            CharSequence body = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+            if (body == null || body.length() == 0) return;
+            String text = body.subSequence(0, Math.min(512, body.length())).toString();
+            String from = sender(n,text);
+            if (from == null) return;
+            io.execute(() -> {
+                try {
+                    AtomicFile f = file(account);
+                    JSONArray rows = read(f);
+                    if (rows == null || !allowed(account, thread)) return;
+                    JSONArray row = new JSONArray().put(thread).put(text).put(System.currentTimeMillis()).put(from);
+                    JSONArray last = rows.optJSONArray(rows.length()-1);
+                    if (last != null && thread.equals(last.optString(0)) && text.equals(last.optString(1)) && from.equals(last.optString(3)) && System.currentTimeMillis()-last.optLong(2)<3000) return;
+                    while (rows.length() >= 100) rows.remove(0);
+                    save(f, rows.put(row));
+                } catch (Exception ignored) {}
+            });
+        } catch (RuntimeException ignored) {}
+    }
+
+    public static void show(Activity a) {
+        if (a == null || a.isFinishing()) return;
+        MessagesLock.confirmChatsThen(a, () -> update(a, ChatAccounts.active(), 0));
+    }
+
+    static void chat(Activity a) {
+        String thread = ChatLocks.current(), account = ChatLocks.currentAccount();
+        if (thread != null && account != null && allowed(account,thread))
+            MessagesLock.confirmChatsThen(a, () -> update(a, account, 0, thread));
+        else Toast.makeText(a,"History unavailable for this chat",Toast.LENGTH_SHORT).show();
+    }
+
+    private static void update(Activity a, String account, int action) {
+        update(a,account,action,null);
+    }
+
+    private static void update(Activity a, String account, int action, String thread) {
+        io.execute(() -> {
+            try {
+                AtomicFile f = file(account);
+                if (!account.equals(ChatAccounts.active())) return;
+                if (action == 1) save(f, new JSONArray());
+                if (action == 2) f.delete();
+                JSONArray rows = read(f);
+                if (action == 2 && rows != null) throw new java.io.IOException();
+                a.runOnUiThread(() -> {
+                    if (thread != null && (!thread.equals(ChatLocks.current()) || !account.equals(ChatLocks.currentAccount()))) return;
+                    if (a.isFinishing() || a.isDestroyed() || !account.equals(ChatAccounts.active())) return;
+                    AlertDialog.Builder dialog = new AlertDialog.Builder(a).setTitle("Message storage")
+                            .setNegativeButton("Close", null);
+                    if (rows == null && thread != null) {
+                        dialog.setMessage("Enable Message storage in Notifications to save future previews.");
+                    } else if (rows == null) {
+                        dialog.setMessage("Keep up to 100 DM notification previews on this device for this account, even after unsending. Text only. Disable to erase.")
+                            .setPositiveButton("Enable", (d,w) -> update(a,account,1));
+                    } else {
+                        dialog.setView(inbox(a,rows,account,thread));
+                        if (thread == null) dialog.setPositiveButton("Disable and erase", (d,w) -> update(a,account,2));
+                    }
+                    AlertDialog shown = dialog.create();
+                    shown.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                    shown.show();
+                    a.getApplication().registerActivityLifecycleCallbacks(new PreviewDismiss(a, shown));
+                });
+            } catch (Exception e) {
+                a.runOnUiThread(() -> Toast.makeText(a,"DM history unavailable. Check your active account.",Toast.LENGTH_SHORT).show());
+            }
+        });
+    }
+    private static final class PreviewDismiss implements android.app.Application.ActivityLifecycleCallbacks {
+        final Activity owner;
+        final AlertDialog dialog;
+        PreviewDismiss(Activity a, AlertDialog d) {
+            owner=a;
+            dialog=d;
+            d.setOnDismissListener(x -> owner.getApplication().unregisterActivityLifecycleCallbacks(this));
+        }
+        public void onActivityPaused(Activity a) { if (a == owner) dialog.dismiss(); }
+        public void onActivityCreated(Activity a, android.os.Bundle b) {}
+        public void onActivityStarted(Activity a) {}
+        public void onActivityResumed(Activity a) {}
+        public void onActivityStopped(Activity a) {}
+        public void onActivitySaveInstanceState(Activity a, android.os.Bundle b) {}
+        public void onActivityDestroyed(Activity a) {}
+    }
+}

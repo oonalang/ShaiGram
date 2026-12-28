@@ -421,6 +421,7 @@ public class StoryTrayOrderTest {
 
     @Test
     public void bothSwitchesAndAPauseDecide() {
+        Settings.GRAY_OUT_WATCHED_STORIES.save(false);
         assertFalse("both off", StoryTrayOrder.grayedOut());
         Settings.VIEW_STORIES_ANONYMOUSLY.save(true);
         assertFalse("gray out off", StoryTrayOrder.grayedOut());

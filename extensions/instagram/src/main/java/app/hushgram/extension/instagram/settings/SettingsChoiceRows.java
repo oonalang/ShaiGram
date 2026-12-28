@@ -135,7 +135,7 @@ abstract class SettingsChoiceRows extends SettingsTypedRows {
     /** What the list calls [icon]. HushGram's own name isn't translated. */
     static String appIconLabel(AppIconChoice icon) {
         switch (icon) {
-            case HUSHGRAM: return "HushGram";
+            case HUSHGRAM: return "SHAIGRAM";
             case DARK: return L10n.t("Instagram on black");
             case PLUM: return L10n.t("Instagram on plum");
             case LIGHT: return L10n.t("Instagram in black on white");

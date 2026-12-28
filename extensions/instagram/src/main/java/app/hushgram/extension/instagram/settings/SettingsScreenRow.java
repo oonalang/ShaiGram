@@ -182,7 +182,7 @@ final class SettingsScreenRow {
         LinearLayout.LayoutParams markSize = new LinearLayout.LayoutParams(size, size);
         markSize.setMarginEnd(dp(context, 16));
         row.addView(mark, markSize);
-        finish(row, L10n.t(context, "HushGram settings"), colors);
+        finish(row, L10n.t(context, "SHAIGRAM settings"), colors);
 
         row.setOnClickListener(tapped -> {
             Activity activity = activityOf(tapped.getContext());

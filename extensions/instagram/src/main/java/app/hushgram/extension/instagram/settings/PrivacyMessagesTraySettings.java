@@ -755,7 +755,8 @@ public class PrivacyMessagesTraySettings extends EntryStoryVideoSettings {
      * is watched.
      */
     public static final BooleanSetting GRAY_OUT_WATCHED_STORIES =
-            new BooleanSetting("hushgram_gray_out_watched_stories", FALSE);
+            new BooleanSetting("hushgram_gray_out_watched_stories", TRUE);
+    public static final BooleanSetting PRIVATE_HIGHLIGHTS = new BooleanSetting("hushgram_private_highlights", FALSE);
 
     /**
      * Lives you watch don't list you as a viewer

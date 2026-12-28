@@ -65,7 +65,7 @@ final class PageHero {
         title.setTag(TITLE);
         // As the home page's name: plain bold on one line. Its own width, so the pair centres; a name
         // too long for the room left ends in an ellipsis.
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24);
         title.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         title.setMaxLines(1);
         title.setEllipsize(TextUtils.TruncateAt.END);
@@ -89,7 +89,11 @@ final class PageHero {
         // The home page's sides in the look on show, so a long name stops where its name would.
         int side = dp(context, SettingsHeader.sideDp(colors));
         hero.setPaddingRelative(side, hero.getPaddingTop(), side, hero.getPaddingBottom());
-        hero.setBackground(null);
+        android.graphics.drawable.GradientDrawable panel = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{(CategoryTiles.of(heading) & 0xffffff) | 0x22000000, android.graphics.Color.TRANSPARENT});
+        panel.setCornerRadius(dp(context,18));
+        hero.setBackground(panel);
     }
 
     /**

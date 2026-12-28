@@ -256,6 +256,7 @@ public class StorySeenRingsTest {
     public void grayOutWatchedStoriesLetsTheWriteThrough() {
         BooleanSupplier held = StorySeenRings::keepsWatchedNew;
         try {
+            Settings.GRAY_OUT_WATCHED_STORIES.save(false);
             assertTrue("starts off: kept new", rings.keep(reel, ME, AT, WATCHED, held, READER, marks, counts));
             Settings.GRAY_OUT_WATCHED_STORIES.save(true);
             assertFalse("on: Instagram writes", rings.keep(reel, OTHER, AT, WATCHED, held, READER, marks, counts));

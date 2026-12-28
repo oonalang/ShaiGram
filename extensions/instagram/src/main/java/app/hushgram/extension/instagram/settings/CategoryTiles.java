@@ -26,12 +26,12 @@ final class CategoryTiles {
     static final int HERO_RADIUS_DP = 12;
 
     // Sampled from the middle of each tile of the redesign's main page.
-    static final int INDIGO = 0xFF6C6AE8;
-    static final int PURPLE = 0xFFB661E1;
-    static final int GREEN = 0xFF46CC68;
-    static final int CYAN = 0xFF44B4E8;
-    static final int TEAL = 0xFF42B7CC;
-    static final int PINK = 0xFFFF4064;
+    static final int INDIGO = 0xFF5856D6;
+    static final int PURPLE = 0xFFAF52DE;
+    static final int GREEN = 0xFF16825A;
+    static final int CYAN = 0xFF007AFF;
+    static final int TEAL = 0xFF087F85;
+    static final int PINK = 0xFFFF2D55;
     static final int RED = 0xFFFF4C42;
     static final int ORANGE = 0xFFFF9E17;
     static final int GREY = 0xFF98989C;

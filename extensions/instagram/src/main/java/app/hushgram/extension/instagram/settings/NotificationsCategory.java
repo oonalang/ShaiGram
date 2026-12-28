@@ -48,6 +48,16 @@ final class NotificationsCategory {
                         : suggestions ? L10n.t("Take suggestions and Featured off the Notifications page.")
                         : L10n.t("Let a chat's notifications open as a bubble over other apps."));
         if (groups) {
+            if (build.contains(PatchFamily.MESSAGES_LOCK)) {
+                android.preference.Preference history = new android.preference.Preference(context);
+                history.setTitle("Message storage");
+                history.setSummary("Search notification text by sender or chat. Tap to preview.");
+                history.setOnPreferenceClickListener(p -> {
+                    app.hushgram.extension.instagram.direct.DmPreviews.show(page.getActivity());
+                    return true;
+                });
+                notifications.addPreference(history);
+            }
             SwitchPreference grouping = toggle(context, Settings.GROUP_NOTIFICATIONS, L10n.t("Group notifications"),
                     L10n.t("Puts every notification from Instagram in one group that shows how many it holds, so they "
                             + "don't fill your notification shade. Tapping one still opens it."));

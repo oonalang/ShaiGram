@@ -1,0 +1,109 @@
+package app.hushgram.extension.instagram.settings;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.widget.*;
+import java.util.*;
+import java.text.DateFormat;
+import org.json.JSONArray;
+import app.hushgram.extension.instagram.direct.ChatAccounts;
+
+final class SavedInstants {
+    static final int PICK = 23461;
+    private static final String KEY="saved_instants_v1";
+    static boolean within(long when,long now,int days) {
+        return when>0 && when<=now && now-when<=days*86400000L;
+    }
+    static void toast(Activity a,String s) { Toast.makeText(a,s,Toast.LENGTH_SHORT).show(); }
+    static void open(HushgramPreferenceFragment page,int days) {
+        Activity a=page.getActivity();
+        if(a==null || a.isFinishing())return;
+        String account=ChatAccounts.active();
+        if(account==null || account.isEmpty()){toast(a,"Open Instagram with an active account first.");return;}
+        SharedPreferences db=a.getSharedPreferences(KEY,0);
+        long now=System.currentTimeMillis();
+        ArrayList<JSONArray> rows=new ArrayList<>();
+        for(Map.Entry<String,?> e:db.getAll().entrySet()){
+            if(!e.getKey().startsWith(account+"/"))continue;
+            try{
+                JSONArray row=new JSONArray((String)e.getValue());
+                if(within(row.getLong(1),now,days))rows.add(row);
+            }catch(Exception ignored){}
+        }
+        rows.sort((x,y)->Long.compare(y.optLong(1),x.optLong(1)));
+        LinearLayout box=new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout filters=new LinearLayout(a);
+        box.addView(filters);
+        ListView list=new ListView(a);
+        ArrayList<String> labels=new ArrayList<>();
+        for(JSONArray r:rows)labels.add("@"+r.optString(0)+"   ·   "+DateFormat.getDateInstance().format(new Date(r.optLong(1))));
+        if(rows.isEmpty())labels.add("No saved Instants in this range");
+        list.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_list_item_1,labels));
+        box.addView(list);
+        AlertDialog dialog=new AlertDialog.Builder(a).setTitle("Saved Instants").setView(box)
+            .setNegativeButton("Close",null).setPositiveButton("Add file",(d,w)->{
+                if(!account.equals(ChatAccounts.active()))return;
+                Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("*/*").putExtra(Intent.EXTRA_MIME_TYPES,new String[]{"image/*","video/*"})
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try{page.startActivityForResult(pick,PICK);}catch(RuntimeException ex){toast(a,"File picker unavailable");}
+            }).create();
+        for(int n:new int[]{7,30,365}){
+            Button b=new Button(a);
+            b.setText(n+"d");
+            b.setEnabled(days!=n);
+            b.setOnClickListener(v->{dialog.dismiss();open(page,n);});
+            filters.addView(b,new LinearLayout.LayoutParams(0,-2,1));
+        }
+        list.setOnItemClickListener((parent,v,i,id)->{
+            if(rows.isEmpty() || !account.equals(ChatAccounts.active()))return;
+            JSONArray row=rows.get(i);
+            Uri uri=Uri.parse(row.optString(2));
+            new AlertDialog.Builder(a).setTitle(labels.get(i)).setPositiveButton("View",(d,w)->{
+                if(!account.equals(ChatAccounts.active()))return;
+                try{
+                    String type=a.getContentResolver().getType(uri);
+                    if(type==null || !(type.startsWith("image/") || type.startsWith("video/")))throw new IllegalArgumentException();
+                    a.startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(uri,type).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+                }catch(RuntimeException ex){toast(a,"File or viewer unavailable. Select the file again.");}
+            }).setNeutralButton("Remove link",(d,w)->{
+                db.edit().remove(account+"/"+uri).apply();
+                boolean shared=false;
+                for(String key:db.getAll().keySet())if(key.endsWith("/"+uri))shared=true;
+                if(!shared)try{a.getContentResolver().releasePersistableUriPermission(uri,1);}catch(RuntimeException ignored){}
+                dialog.dismiss();open(page,days);
+            }).setNegativeButton("Close",null).show();
+        });
+        dialog.show();
+    }
+    static void add(HushgramPreferenceFragment page,Intent data){
+        Activity a=page.getActivity();
+        Uri u=data.getData();
+        String account=ChatAccounts.active();
+        if(a==null || u==null || !"content".equals(u.getScheme()) || account==null || account.isEmpty())return;
+        EditText user=new EditText(a);
+        user.setHint("Username");
+        user.setSingleLine(true);
+        new AlertDialog.Builder(a).setTitle("Whose Instant?").setView(user).setNegativeButton("Cancel",null)
+            .setPositiveButton("Viewing date",(d,w)->{
+                String name=user.getText().toString().trim().replaceFirst("^@","");
+                if(!name.matches("[a-zA-Z0-9._]{1,30}")){toast(a,"Enter a username");return;}
+                Calendar date=Calendar.getInstance();
+                DatePickerDialog picker=new DatePickerDialog(a,(view,y,m,day)->{
+                    if(!account.equals(ChatAccounts.active()))return;
+                    date.set(y,m,day);
+                    try{
+                        a.getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        JSONArray row=new JSONArray().put(name).put(date.getTimeInMillis()).put(u.toString());
+                        a.getSharedPreferences(KEY,0).edit().putString(account+"/"+u,row.toString()).apply();
+                        open(page,365);
+                    }catch(RuntimeException ex){toast(a,"Choose a local file that allows persistent access.");}
+                },date.get(Calendar.YEAR),date.get(Calendar.MONTH),date.get(Calendar.DAY_OF_MONTH));
+                picker.getDatePicker().setMaxDate(System.currentTimeMillis());
+                picker.getDatePicker().setMinDate(System.currentTimeMillis()-364L*86400000L);
+                picker.show();
+            }).show();
+    }
+}

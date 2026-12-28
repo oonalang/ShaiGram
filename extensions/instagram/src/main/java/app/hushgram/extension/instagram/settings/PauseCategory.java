@@ -37,7 +37,7 @@ final class PauseCategory {
         PreferenceCategory hushgram = category(screen, L10n.t("Pause and diagnostics"), SettingsIcons.PAUSE,
                 L10n.t("Pause HushGram, lock these settings, or make a report when something breaks."));
         page.recovery = hushgram;
-        hushgram.addPreference(mark(toggle(context, BaseSettings.PAUSED, L10n.t("Pause HushGram"),
+        hushgram.addPreference(mark(toggle(context, BaseSettings.PAUSED, L10n.t("Pause SHAIGRAM"),
                 L10n.t("From the next start, every switch but Debug logging acts as if it were off. "
                         + "Changes made when you patched stay in, and your choices stay saved.")), SettingsIcons.PATCHED));
         // Lock these settings (#301), under Pause, which it locks too. Its words follow the lock's state.

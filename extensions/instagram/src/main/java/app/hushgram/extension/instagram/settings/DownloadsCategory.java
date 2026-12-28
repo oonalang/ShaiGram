@@ -43,6 +43,11 @@ final class DownloadsCategory {
             PreferenceCategory downloads = category(screen, L10n.t("Downloads"), SettingsIcons.DOWNLOADS,
                     L10n.t("Save photos, videos and more, and choose where they go."));
             page.downloads = downloads;
+            android.preference.Preference library = new android.preference.Preference(context);
+            library.setTitle("Saved Instants");
+            library.setSummary("Browse local copies by username and viewing date");
+            library.setOnPreferenceClickListener(p -> { SavedInstants.open(page, 30); return true; });
+            downloads.addPreference(library);
             if (build.contains(PatchFamily.VIDEO_DOWNLOAD)) {
                 downloads.addPreference(toggle(context, Settings.DOWNLOAD_VIDEOS, L10n.t("Download feed videos"),
                         L10n.t("Adds Download to the menu of a post in your feed with a video. Uses the quality below. "

@@ -264,7 +264,7 @@ public final class SettingsEntry {
      */
     static void relabelIfStale(Context context) {
         try {
-            if (!L10n.t(context, "HushGram settings").equals(publishedLabel)) publishShortcut(context);
+            if (!L10n.t(context, "SHAIGRAM settings").equals(publishedLabel)) publishShortcut(context);
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: could not check the shortcut's label", ex);
         }
@@ -282,7 +282,7 @@ public final class SettingsEntry {
             ShortcutManager manager = app.getSystemService(ShortcutManager.class);
             if (manager == null) return;
             syncPauseShortcut(app, manager);
-            String longLabel = L10n.t(app, "HushGram settings");
+            String longLabel = L10n.t(app, "SHAIGRAM settings");
             // Set before the attempt, so a shortcut that can't be pushed isn't tried on every screen.
             publishedLabel = longLabel;
             if (!Settings.SETTINGS_SHORTCUT.get()) {
@@ -328,7 +328,7 @@ public final class SettingsEntry {
             final int rank = existing.getRank();
             if (rank == 0) return;
             CharSequence label = existing.getLongLabel();
-            push(manager, shortcut(app, label != null ? label : L10n.t(app, "HushGram settings")));
+            push(manager, shortcut(app, label != null ? label : L10n.t(app, "SHAIGRAM settings")));
             Logger.printInfo(() -> "Settings entry: launcher shortcut moved back in front from rank " + rank);
         } catch (Exception ex) {
             Logger.printException(() -> "Settings entry: could not put the shortcut back in front", ex);
@@ -396,7 +396,7 @@ public final class SettingsEntry {
                 Logger.printInfo(() -> "Settings entry: pause shortcut removed, its switch is off");
                 return;
             }
-            String label = L10n.t(app, HushgramPause.isPaused() ? "Turn HushGram back on" : "Pause HushGram");
+            String label = L10n.t(app, HushgramPause.isPaused() ? "Turn SHAIGRAM back on" : "Pause SHAIGRAM");
             if (existing != null && label.contentEquals(existing.getLongLabel())) return;
             Intent intent = new Intent(Intent.ACTION_VIEW)
                     .setComponent(new ComponentName(app.getPackageName(), MAIN_ACTIVITY))
@@ -458,7 +458,7 @@ public final class SettingsEntry {
                 .putExtra(EXTRA_OPEN_SETTINGS, true)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         return new ShortcutInfo.Builder(app, SHORTCUT_ID)
-                .setShortLabel("HushGram")
+                .setShortLabel("SHAIGRAM")
                 .setLongLabel(longLabel)
                 .setIcon(Icon.createWithAdaptiveBitmap(shortcutIcon()))
                 .setIntent(intent)

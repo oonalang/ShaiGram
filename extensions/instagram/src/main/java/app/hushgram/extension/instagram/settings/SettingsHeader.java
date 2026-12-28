@@ -51,7 +51,7 @@ final class SettingsHeader extends Preference {
     static final String VERSION = "hushgram-header-version";
 
     /** What the header shows when no name of your own is saved. */
-    static final String DEFAULT_NAME = "HushGram";
+    static final String DEFAULT_NAME = "SHAIGRAM";
 
     /** The most characters a name of your own takes. The header ends a longer one in an ellipsis. */
     static final int MAX_NAME = 24;
@@ -90,7 +90,7 @@ final class SettingsHeader extends Preference {
         super(context);
         setKey(KEY);
         // What it shows, for anything that reads rows by their titles.
-        setTitle("HushGram");
+        setTitle("SHAIGRAM");
         setPersistent(false);
         setSelectable(false);
     }
@@ -142,7 +142,7 @@ final class SettingsHeader extends Preference {
         name.setText(name());
         // Plain bold in the title colour, as the redesign has it (#970), on one line: a long name of
         // your own ends in an ellipsis rather than pushing the page down.
-        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 22);
+        name.setTextSize(TypedValue.COMPLEX_UNIT_SP, 26);
         name.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
         name.setTextColor(colors.title);
         name.setMaxLines(1);

@@ -222,7 +222,7 @@ public final class ScreenColors {
         this.light = light;
         flat = false;
         // 4.9:1 on the dark cards and 3.4:1 on white, with the white knob at 3.4:1 on it.
-        switchOn = 0xFF2E9E4C;
+        switchOn = 0xFF248A3D;
         if (light) {
             // A light grey page under white cards (#970).
             background = 0xFFF2F2F7;
@@ -235,11 +235,11 @@ public final class ScreenColors {
             // Quieter than the summary, so lighter here, and still 4.8:1 on the card.
             hint = 0xFF6B6B6B;
             // Instagram's indigo, darkened to 7:1 on white for the section titles and icons.
-            heading = 0xFF3346D3;
-            accent = 0xFF4A5DF9;
+            heading = 0xFF005BBF;
+            accent = 0xFF0066D6;
             // 4.0:1 on the white rows and 3.6:1 on the page, with the white knob at 4.0:1 on it.
             switchOff = 0xFF7A7F85;
-            card = 0xFFF2F3F5;
+            card = 0xFFFFFFFF;
             outline = 0xFFDBDBDB;
             iconSurface = 0xFFE6E8EB;
             onAccent = Color.WHITE;
@@ -252,19 +252,19 @@ public final class ScreenColors {
         // reads on it at 4.8:1 or more.
         rows = 0xFF1C1C1E;
         divider = 0xFF38383A;
-        dialog = pureBlack ? Color.BLACK : 0xFF18161D;
+        dialog = pureBlack ? Color.BLACK : 0xFF1C1C1E;
         title = 0xFFF8F5F8;
-        summary = 0xFFAAA5AF;
+        summary = 0xFFAEAEB2;
         hint = 0xFF8C8792;
         // Instagram's own blues (AccentColor.role): its link on a dark screen, 7:1 on the charcoal,
         // and its Prism indigo button fill, which white text reads on at 5:1.
-        heading = 0xFF85A1FF;
-        accent = 0xFF4A5DF9;
+        heading = 0xFF68B0FF;
+        accent = 0xFF0066D6;
         // 3.6:1 on the cards, 4.5:1 on the black page and 3.8:1 on a dialog, with the grey knob at
         // 3.4:1 on it.
         switchOff = 0xFF737379;
-        card = pureBlack ? Color.BLACK : 0xFF151419;
-        outline = 0xFF2D2832;
+        card = pureBlack ? Color.BLACK : 0xFF1C1C1E;
+        outline = 0xFF38383A;
         iconSurface = 0xFF211D27;
         onAccent = Color.WHITE;
         error = 0xFFFFB4AB;

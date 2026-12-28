@@ -68,6 +68,7 @@ public final class ChatPager {
     private static final int ACTION_FIRST = 0;
     private static final int ACTION_DATE = 1;
     private static final int ACTION_EXPORT = 2;
+    private static final int PREVIEWS = 40;
     private static final int ACTION_SELECT = 3;
     /** How often the list is scrolled to its old end and looked at again. */
     static final long TICK_MS = 450;
@@ -633,6 +634,10 @@ public final class ChatPager {
             actions.add(ACTION_EXPORT);
             labels.add(L10n.t("Select messages"));
             actions.add(ACTION_SELECT);
+            if (ChatLocks.current() != null && ChatLocks.currentAccount() != null) {
+                labels.add("Message storage");
+                actions.add(PREVIEWS);
+            }
         }
     }
 
@@ -699,7 +704,8 @@ public final class ChatPager {
     }
 
     private static void act(Activity activity, View root, String name, int action) {
-        if (action == ACTION_FIRST) start(activity, root, 0, null);
+        if (action == PREVIEWS) DmPreviews.chat(activity);
+        else if (action == ACTION_FIRST) start(activity, root, 0, null);
         else if (action == ACTION_DATE) pickDate(activity, root);
         else if (action == ACTION_SELECT) select(activity, root, name);
         else start(activity, root, 0, name);

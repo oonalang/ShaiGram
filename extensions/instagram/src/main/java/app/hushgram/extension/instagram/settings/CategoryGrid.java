@@ -129,21 +129,24 @@ final class CategoryGrid extends Preference {
         boolean open = section.expanded;
         // The open section's tile reads as selected: an accent outline over a faint accent fill.
         surface.setColor(open ? blend(colors.card, colors.accent) : colors.card);
-        surface.setCornerRadius(Math.round(12 * density));
+        surface.setCornerRadius(Math.round(14 * density));
         surface.setStroke(Math.round((open ? 2 : 1) * density), open ? colors.accent : colors.outline);
         tile.setBackground(new RippleDrawable(ScreenColors.interactionRipple(colors.heading), surface, null));
 
         ImageView icon = new ImageView(context);
-        icon.setImageDrawable(SettingsIcons.icon(context, section.icon, colors.heading));
+        icon.setImageDrawable(SettingsIcons.icon(context, section.icon, android.graphics.Color.WHITE));
+        icon.setBackground(CategoryTiles.tile(context, CategoryTiles.of(section), 8));
+        int inset = Math.round(8 * density);
+        icon.setPadding(inset,inset,inset,inset);
         icon.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
-        int size = Math.round(24 * density);
+        int size = Math.round(32 * density);
         tile.addView(icon, new LinearLayout.LayoutParams(size, size));
 
         TextView title = new TextView(context);
         title.setId(android.R.id.title);
         title.setText(section.getTitle());
         title.setTextColor(colors.title);
-        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        title.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
         title.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
         title.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_START);
         LinearLayout.LayoutParams titleParams = new LinearLayout.LayoutParams(

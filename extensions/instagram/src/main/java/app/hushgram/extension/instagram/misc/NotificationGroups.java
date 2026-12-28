@@ -226,6 +226,7 @@ public final class NotificationGroups {
             generation = null;
         }
         manager.notify(tag, id, posted);
+        app.hushgram.extension.instagram.direct.DmPreviews.record(tag, posted);
         remember(tag, id, posted, generation);
         // Posted outside a group, the notification has left whichever group it was in.
         tidy(manager, grouping, tag, id, group == null ? null : posted, group);

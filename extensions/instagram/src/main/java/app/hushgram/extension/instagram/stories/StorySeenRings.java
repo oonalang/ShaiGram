@@ -168,6 +168,7 @@ public final class StorySeenRings {
      */
     public static void seen(Object reel, Object session, long at, Object item) {
         StoryTrayOrder.watched();
+        HighlightViews.remember(reel, session, item);
         if (!RINGS.keep(reel, session, at, item, ANONYMOUS, PATCHED, StorySeen.MARKS, COUNTED)) markSeen(reel, session, at);
     }
 

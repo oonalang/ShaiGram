@@ -156,7 +156,7 @@ public final class StorySeen {
      */
     @Nullable
     public static Object toSend(Object store, Object batch) {
-        return toSend(store, batch, PATCHED, ANONYMOUS, MARKING, MARKS, COUNTED, RINGS);
+        return HighlightViews.filter(store, toSend(store, batch, PATCHED, ANONYMOUS, MARKING, MARKS, COUNTED, RINGS));
     }
 
     @Nullable
@@ -233,7 +233,7 @@ public final class StorySeen {
      */
     @Nullable
     public static Object toRetry(Object store, Object batch) {
-        return toRetry(store, batch, PATCHED, ANONYMOUS, MARKING, MARKS, COUNTED, RINGS);
+        return HighlightViews.filter(store, toRetry(store, batch, PATCHED, ANONYMOUS, MARKING, MARKS, COUNTED, RINGS));
     }
 
     @Nullable
