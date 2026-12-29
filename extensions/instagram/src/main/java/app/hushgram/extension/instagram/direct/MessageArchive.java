@@ -35,6 +35,7 @@ final class MessageArchive implements AutoCloseable {
         if (account == null || !account.matches("[0-9]{1,30}")) throw new IllegalArgumentException();
         folder = new File(context.getNoBackupFilesDir(), "dm-files-" + account);
         db = SQLiteDatabase.openOrCreateDatabase(new File(context.getNoBackupFilesDir(), "dm-archive-" + account + ".db"), null);
+        db.execSQL("PRAGMA secure_delete=ON");
         db.execSQL("CREATE TABLE IF NOT EXISTS messages (token TEXT PRIMARY KEY, thread TEXT NOT NULL, message TEXT NOT NULL, "
                 + "sender TEXT NOT NULL, name TEXT NOT NULL, body TEXT NOT NULL, kind TEXT NOT NULL, captured INTEGER NOT NULL, "
                 + "sent INTEGER NOT NULL, removed INTEGER NOT NULL, media TEXT NOT NULL, mime TEXT NOT NULL, bytes INTEGER NOT NULL)");
