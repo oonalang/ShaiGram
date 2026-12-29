@@ -26,7 +26,7 @@ jobs:
       - name: Generate patch list
         run: bash gradlew --stacktrace :patches:generatePatchesList
       - name: Test message storage
-        run: bash gradlew --stacktrace :extensions:instagram:testDebugUnitTest --tests '*MessageArchiveTest' --tests '*MessageProviderPolicyTest' --tests '*MediaUrlPolicyTest'
+        run: bash gradlew --stacktrace :extensions:instagram:testDebugUnitTest --tests '*MessageArchiveTest' --tests '*MessageProviderPolicyTest' --tests '*StoredDmMediaReadTest' --tests '*MediaUrlPolicyTest'
       - uses: actions/upload-artifact@v4
         if: always()
         with:

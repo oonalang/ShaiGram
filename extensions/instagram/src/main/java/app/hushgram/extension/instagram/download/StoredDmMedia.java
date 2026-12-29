@@ -43,6 +43,11 @@ public final class StoredDmMedia {
                 if (picture != null) return new Source(picture.url, Downloader.Kind.IMAGE, false);
             }
             Object animation = field(message, "A0b");
+            if (animation == null) {
+                Object response = field(message, "A0c");
+                if (response != null) animation = Class.forName("com.instagram.model.direct.gifs.DirectAnimatedMedia")
+                        .getMethod("A00", response.getClass()).invoke(null, response);
+            }
             if (animation != null && animation.getClass().getName().equals("com.instagram.model.direct.gifs.DirectAnimatedMedia")) {
                 Object image = field(animation, "A02");
                 String address = (String)field(image, "A09");
