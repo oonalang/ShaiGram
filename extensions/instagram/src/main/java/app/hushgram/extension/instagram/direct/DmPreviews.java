@@ -206,11 +206,17 @@ public final class DmPreviews {
     }
 
     public static void show(Activity a) {
+        if (MessageStorage.available()) { MessageStorage.show(a); return; }
+        showNotifications(a);
+    }
+
+    static void showNotifications(Activity a) {
         if (a == null || a.isFinishing()) return;
         MessagesLock.confirmChatsThen(a, () -> update(a, ChatAccounts.active(), 0));
     }
 
     static void chat(Activity a) {
+        if (MessageStorage.available()) { MessageStorage.show(a, ChatLocks.current()); return; }
         String thread = ChatLocks.current(), account = ChatLocks.currentAccount();
         if (thread != null && account != null && allowed(account,thread))
             MessagesLock.confirmChatsThen(a, () -> update(a, account, 0, thread));

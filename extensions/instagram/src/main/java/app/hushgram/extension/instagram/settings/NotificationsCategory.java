@@ -52,7 +52,7 @@ final class NotificationsCategory {
                 Row history = new Row(context);
             history.setPersistent(false);
                 history.setTitle("Message storage");
-                history.setSummary("Search notification text by sender or chat. Tap to preview.");
+                history.setSummary("Browse stored messages and removed originals by sender or chat.");
                 history.setOnPreferenceClickListener(p -> {
                     app.hushgram.extension.instagram.direct.DmPreviews.show(page.getActivity());
                     return true;

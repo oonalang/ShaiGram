@@ -9,6 +9,8 @@ import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
 import app.morphe.patcher.patch.patch
+import app.morphe.patches.instagram.download.direct.saveDmMediaPatch
+import app.morphe.patches.instagram.download.voice.downloadVoiceMessagesPatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patches.instagram.direct.keep.findMessageParser
 import app.morphe.patches.instagram.direct.keep.messageKeyReader
@@ -91,7 +93,7 @@ val chatHistoryPatch = patch(
         "and a Cancel button. Both start off. Turn them on in HushGram settings > Messages.",
 ) {
     category("Messages")
-    dependsOn(settingsPatch, instagramExtensionPatch)
+    dependsOn(settingsPatch, instagramExtensionPatch, saveDmMediaPatch, downloadVoiceMessagesPatch)
     compatibleWith(*AppCompatibilities.instagram())
 
     execute {
@@ -99,6 +101,7 @@ val chatHistoryPatch = patch(
         // Every finder refuses before any code changes.
         val found = findChatHistory()
         writeChatHistory(found)
+        installMessageStorage460()
         enableStatus("chatHistory")
     }
 }

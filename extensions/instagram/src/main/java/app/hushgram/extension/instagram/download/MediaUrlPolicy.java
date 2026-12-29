@@ -90,6 +90,7 @@ class MediaUrlPolicy {
     }
 
     private final Resolver resolver;
+    private final boolean messageProviders;
     /** Package-visible so a test can ask a production policy about its route without a lookup. */
     final Route route;
 
@@ -98,8 +99,13 @@ class MediaUrlPolicy {
     }
 
     MediaUrlPolicy(Resolver resolver, Route route) {
+        this(resolver, route, false);
+    }
+
+    private MediaUrlPolicy(Resolver resolver, Route route, boolean messageProviders) {
         this.resolver = resolver;
         this.route = route;
+        this.messageProviders = messageProviders;
     }
 
     /**
@@ -108,8 +114,10 @@ class MediaUrlPolicy {
      * thread. It takes the very {@link URL} the connection opens, so the check and the fetch
      * can't read the address two different ways.
      */
+    MediaUrlPolicy withMessageProviders() { return new MediaUrlPolicy(resolver, route, true); }
+
     Refusal refusal(URL url) {
-        String shape = shapeRefusal(url);
+        String shape = shapeRefusal(url, messageProviders);
         if (shape != null) return new Refusal(shape, false);
         if (!route.direct(url)) return null;
 
@@ -185,7 +193,9 @@ class MediaUrlPolicy {
         }
     }
 
-    static String shapeRefusal(URL url) {
+    static String shapeRefusal(URL url) { return shapeRefusal(url, false); }
+
+    private static String shapeRefusal(URL url, boolean messageProviders) {
         if (!"https".equalsIgnoreCase(url.getProtocol())) return "it is not HTTPS";
         String authority = url.getAuthority();
         if (authority == null || authority.isEmpty()) return "it names no host";
@@ -201,7 +211,8 @@ class MediaUrlPolicy {
         if (host == null || host.isEmpty()) return "it names no host";
         host = normalise(host);
         if (isLiteralAddress(host)) return "its host is a bare IP address";
-        if (!isMetaMediaHost(host)) return "its host is not one of Meta's media servers";
+        boolean provider = messageProviders && (host.equals("media.tenor.com") || host.equals("c.tenor.com") || host.matches("media[0-9]*\\.giphy\\.com"));
+        if (!isMetaMediaHost(host) && !provider) return "its host is not one of Meta's media servers";
         return null;
     }
 

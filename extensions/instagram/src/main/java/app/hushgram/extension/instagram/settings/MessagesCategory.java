@@ -64,7 +64,7 @@ final class MessagesCategory {
                 SettingsRowBasics.Row history = new SettingsRowBasics.Row(context);
                 history.setPersistent(false);
                 history.setTitle("Message storage");
-                history.setSummary("Keep DM notification previews even after unsending. Tap to enable or search.");
+                history.setSummary("Keep delivered messages and media, then browse removed messages by sender.");
                 history.setOnPreferenceClickListener(p -> {
                     app.hushgram.extension.instagram.direct.DmPreviews.show(page.getActivity());
                     return true;
