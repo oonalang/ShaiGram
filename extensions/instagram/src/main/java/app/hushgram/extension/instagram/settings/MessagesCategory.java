@@ -60,6 +60,17 @@ final class MessagesCategory {
                 || build.contains(PatchFamily.SAVED_ON_PROFILE)) {
             PreferenceCategory messages = category(screen, L10n.t("Messages"), SettingsIcons.CHATS,
                     L10n.t("Privacy and controls for your chats."));
+            if (build.contains(PatchFamily.NOTIFICATION_GROUPS) && build.contains(PatchFamily.MESSAGES_LOCK)) {
+                SettingsRowBasics.Row history = new SettingsRowBasics.Row(context);
+                history.setPersistent(false);
+                history.setTitle("Message storage");
+                history.setSummary("Keep DM notification previews even after unsending. Tap to enable or search.");
+                history.setOnPreferenceClickListener(p -> {
+                    app.hushgram.extension.instagram.direct.DmPreviews.show(page.getActivity());
+                    return true;
+                });
+                messages.addPreference(history);
+            }
             if (build.contains(PatchFamily.NOTES_ROW)) {
                 messages.addPreference(toggle(context, Settings.HIDE_NOTES_ROW, L10n.t("Hide the notes row"),
                         L10n.t("Takes the row of notes off the top of your messages, the Map bubble in it too. "

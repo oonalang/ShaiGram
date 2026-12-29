@@ -1157,7 +1157,7 @@ public final class SettingsEntry {
         return on && waysInOn() == 1;
     }
 
-    /** A magenta disc with an "H", drawn so the shortcut needs no resource in Instagram's APK. */
+    /** The SHAIGRAM monogram, drawn so the shortcut needs no resource in Instagram's APK. */
     private static Bitmap shortcutIcon() {
         return mark(432, Color.BLACK, 0.30f); // Adaptive icon canvas: 108dp at xxxhdpi.
     }
@@ -1168,15 +1168,23 @@ public final class SettingsEntry {
         Canvas canvas = new Canvas(bitmap);
         canvas.drawColor(background);
         Paint disc = new Paint(Paint.ANTI_ALIAS_FLAG);
-        disc.setColor(0xFFE1306C);
-        canvas.drawCircle(size / 2f, size / 2f, size * radius, disc);
-        Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
-        text.setColor(Color.WHITE);
-        text.setTextAlign(Paint.Align.CENTER);
-        text.setTypeface(Typeface.DEFAULT_BOLD);
-        text.setTextSize(size * radius * 0.8f);
-        Paint.FontMetrics metrics = text.getFontMetrics();
-        canvas.drawText("H", size / 2f, size / 2f - (metrics.ascent + metrics.descent) / 2f, text);
+        float r=size*radius, mid=size*.5f;
+        disc.setShader(new android.graphics.LinearGradient(mid-r,mid-r,mid+r,mid+r,
+                new int[]{0xFF39ACFF,0xFF5156E8,0xFF8838CA},null,android.graphics.Shader.TileMode.CLAMP));
+        canvas.drawRoundRect(mid-r,mid-r,mid+r,mid+r,r*.54f,r*.54f,disc);
+        android.graphics.Path s = new android.graphics.Path();
+        canvas.translate(mid,mid);
+        canvas.scale(r,r);
+        s.moveTo(.40f,-.43f);
+        s.cubicTo(.15f,-.72f,-.46f,-.62f,-.46f,-.28f);
+        s.cubicTo(-.46f,.12f,.46f,-.13f,.46f,.28f);
+        s.cubicTo(.46f,.65f,-.16f,.71f,-.43f,.42f);
+        disc.setShader(null);
+        disc.setStyle(Paint.Style.STROKE);
+        disc.setStrokeCap(Paint.Cap.ROUND);
+        disc.setStrokeWidth(.24f);
+        disc.setColor(Color.WHITE);
+        canvas.drawPath(s,disc);
         return bitmap;
     }
 }

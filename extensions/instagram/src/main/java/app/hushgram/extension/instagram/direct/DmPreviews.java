@@ -144,25 +144,62 @@ public final class DmPreviews {
             if (n == null || n.extras == null || n.visibility == Notification.VISIBILITY_SECRET
                     || (n.flags & Notification.FLAG_GROUP_SUMMARY) != 0 || !MessagesLock.isMessage(n)
                     || MessagesLock.isHidden(n) || ChatLocks.listedIn(n, tag)) return;
-            String account = ChatLocks.tagAccount(tag), thread = ChatLocks.tagThread(tag);
-            String owner = ChatLocks.accountOf(n);
-            if (account == null || thread == null || thread.isEmpty() || (owner != null && !owner.equals(account))
+            String tagged = ChatLocks.tagAccount(tag), owner = ChatLocks.accountOf(n);
+            String id = ChatLocks.tagThread(tag), ids = ChatLocks.idsOf(n);
+            String account = tagged == null ? owner : tagged;
+            String thread = id == null || id.isEmpty() ? ids : id;
+            if (account == null || thread == null || thread.isEmpty() || thread.contains(",")
+                    || (owner != null && !owner.equals(account))
+                    || (ids != null && !ids.isEmpty() && !java.util.Arrays.asList(ids.split(",")).contains(thread))
                     || !allowed(account, thread)) return;
-            CharSequence body = n.extras.getCharSequence(Notification.EXTRA_TEXT);
-            if (body == null || body.length() == 0) return;
-            String text = body.subSequence(0, Math.min(512, body.length())).toString();
-            String from = sender(n,text);
-            if (from == null) return;
+            long now = System.currentTimeMillis();
+            JSONArray batch = new JSONArray();
+            android.os.Parcelable[] entries = n.extras.getParcelableArray(Notification.EXTRA_MESSAGES);
+            if (entries != null && entries.length > 0) {
+                for (int i = Math.max(0,entries.length-25); i < entries.length; i++) {
+                    if (!(entries[i] instanceof android.os.Bundle)) continue;
+                    android.os.Bundle item = (android.os.Bundle) entries[i];
+                    CharSequence body = item.getCharSequence("text");
+                    android.os.Parcelable person = item.getParcelable("sender_person");
+                    CharSequence from = person instanceof android.app.Person ? ((android.app.Person)person).getName() : item.getCharSequence("sender");
+                    if (from == null || body == null || body.length()==0) continue;
+                    long time = item.getLong("time",0);
+                    if (time <= 0 || time > now+60000) {
+                        if (i != entries.length-1) continue;
+                        time = now;
+                    }
+                    batch.put(new JSONArray().put(thread).put(body.subSequence(0,Math.min(512,body.length())).toString()).put(time).put(from.toString()));
+                }
+            } else {
+                CharSequence body = n.extras.getCharSequence(Notification.EXTRA_TEXT);
+                if (body == null || body.length()==0) return;
+                String text = body.subSequence(0,Math.min(512,body.length())).toString();
+                String from = sender(n,text);
+                if (from == null) return;
+                batch.put(new JSONArray().put(thread).put(text).put(now).put(from));
+            }
+            if (batch.length()==0) return;
             io.execute(() -> {
                 try {
                     AtomicFile f = file(account);
                     JSONArray rows = read(f);
                     if (rows == null || !allowed(account, thread)) return;
-                    JSONArray row = new JSONArray().put(thread).put(text).put(System.currentTimeMillis()).put(from);
-                    JSONArray last = rows.optJSONArray(rows.length()-1);
-                    if (last != null && thread.equals(last.optString(0)) && text.equals(last.optString(1)) && from.equals(last.optString(3)) && System.currentTimeMillis()-last.optLong(2)<3000) return;
-                    while (rows.length() >= 100) rows.remove(0);
-                    save(f, rows.put(row));
+                    long since = rows.length()==0 ? f.getBaseFile().lastModified() : rows.getJSONArray(0).optLong(2);
+                    boolean changed = false;
+                    next: for (int i=0;i<batch.length();i++) {
+                        JSONArray row = batch.getJSONArray(i);
+                        if (row.optLong(2)<since) continue;
+                        for (int j=rows.length()-1;j>=0;j--) {
+                            JSONArray old = rows.getJSONArray(j);
+                            if (thread.equals(old.optString(0)) && row.optString(1).equals(old.optString(1))
+                                    && row.optString(3).equals(old.optString(3))
+                                    && Math.abs(row.optLong(2)-old.optLong(2)) < (row.optLong(2)==now ? 3000 : 1)) continue next;
+                        }
+                        while (rows.length()>=100) rows.remove(0);
+                        rows.put(row);
+                        changed = true;
+                    }
+                    if (changed) save(f,rows);
                 } catch (Exception ignored) {}
             });
         } catch (RuntimeException ignored) {}

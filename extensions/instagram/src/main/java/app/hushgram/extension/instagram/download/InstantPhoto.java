@@ -13,7 +13,7 @@ public final class InstantPhoto {
     private InstantPhoto() {}
 
     public static synchronized int bind(Object photo, Integer mode) {
-        if (photo == null || !Integer.valueOf(2).equals(mode) || !Utils.settingsReady() || HushgramPause.isPaused()) {
+        if (photo == null || !Utils.settingsReady() || HushgramPause.isPaused()) {
             active.clear();
             return 0;
         }
@@ -32,7 +32,13 @@ public final class InstantPhoto {
         if (context == null) return;
         try {
             Object instant = active.get();
-            if (instant != null && Integer.valueOf(2).equals(instant.getClass().getField("A0C").get(instant))) {
+            if (instant != null) {
+                Object mode = instant.getClass().getField("A0C").get(instant);
+                if (!Integer.valueOf(2).equals(mode)) {
+                    Toast.makeText(context,mode == null ? "Instagram did not confirm this Instant can be saved." :
+                        "Only permanent photos can be saved.",Toast.LENGTH_LONG).show();
+                    return;
+                }
                 Object image = instant.getClass().getMethod("A00").invoke(instant);
                 if (image != null) {
                     String url = (String) image.getClass().getMethod("getUrl").invoke(image);

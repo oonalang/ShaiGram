@@ -89,6 +89,18 @@ final class SettingsScreenRow {
         if (likes) addWithLine(column, likesRow(context, colors), colors);
         if (likedFeed) addWithLine(column, likedFeedRow(context, colors), colors);
         column.addView(screen, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (settings) screen.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            final android.view.ViewTreeObserver.OnGlobalLayoutListener resize = () -> {
+                if (screen.isAttachedToWindow() && screen.getWidth()>0)
+                    normalizeIcons(screen,0,screen.getWidth(),screen.getResources().getDisplayMetrics().density,0,650);
+            };
+            public void onViewAttachedToWindow(View v) {
+                v.getViewTreeObserver().addOnGlobalLayoutListener(resize);
+            }
+            public void onViewDetachedFromWindow(View v) {
+                if (v.getViewTreeObserver().isAlive()) v.getViewTreeObserver().removeOnGlobalLayoutListener(resize);
+            }
+        });
         return column;
     }
 
@@ -302,6 +314,32 @@ final class SettingsScreenRow {
         public int getOpacity() {
             return PixelFormat.TRANSLUCENT;
         }
+    }
+
+    private static int normalizeIcons(View v,int left,int width,float density,int depth,int budget) {
+        if (--budget<=0 || depth>32 || v.getVisibility()!=View.VISIBLE) return budget;
+        if (v instanceof ViewGroup) {
+            ViewGroup group=(ViewGroup)v;
+            for(int i=0;i<group.getChildCount() && budget>0;i++) {
+                View child=group.getChildAt(i);
+                budget=normalizeIcons(child,left+child.getLeft()-group.getScrollX(),width,density,depth+1,budget);
+            }
+        } else if (v instanceof android.widget.ImageView && v.getWidth()>0 && density>0) {
+            android.widget.ImageView icon=(android.widget.ImageView)v;
+            float x=left/density, w=v.getWidth()/density, h=v.getHeight()/density;
+            if (v.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL) x=(width-left-v.getWidth())/density;
+            float edge=width/density-x-w;
+            boolean leading=x>=14 && x<=18 && w>=6 && w<=13 && Math.abs(w-h)<2;
+            boolean arrow=edge>=14 && edge<=19 && w>=3 && w<=7 && h>=4 && h<=10;
+            if ((leading || arrow) && icon.getDrawable()!=null && !v.isClickable()
+                    && v.getScaleX()==1f && v.getScaleY()==1f) {
+                float scale=Math.min(3f,(leading?24f:12f)/Math.max(w,h));
+                v.setPivotX((leading != (v.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL))?0:v.getWidth());
+                v.setScaleX(scale);
+                v.setScaleY(scale);
+            }
+        }
+        return budget;
     }
 
     private static int dp(Context context, int value) {

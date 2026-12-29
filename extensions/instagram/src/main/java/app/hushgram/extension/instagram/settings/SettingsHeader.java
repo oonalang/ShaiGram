@@ -199,8 +199,7 @@ final class SettingsHeader extends Preference {
      * status card wears.
      */
     static Drawable icon(Context context, ScreenColors colors) {
-        Drawable own = AppIcon.preview(context, AppIconChoice.HUSHGRAM);
-        return own != null ? own : SettingsIcons.icon(context, SettingsIcons.PATCHED, colors.heading);
+        return new BitmapDrawable(context.getResources(), SettingsEntry.mark(192, android.graphics.Color.TRANSPARENT, .5f));
     }
 
     /** The name the header and the bar show: the one saved, cleaned, or HushGram when that's blank. */
