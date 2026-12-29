@@ -4,13 +4,16 @@ import app.morphe.patcher.extensions.InstructionExtensions.addInstructions
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.classDefByOrNull
 import app.morphe.patcher.patch.mutableClassDefBy
+import app.morphe.patcher.patch.packageMetadata
 import app.morphe.patches.instagram.misc.extension.EXTENSION_PACKAGE
 import com.android.tools.smali.dexlib2.AccessFlags
 import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.reference.FieldReference
 
 internal fun installMessageStorage460() {
-    val observer = classDefByOrNull("LX/03IF;") ?: return
+    if (packageMetadata.versionCode.toString() != "386614099") return
+    val observer = classDefByOrNull("LX/03IF;")
+        ?: throw PatchException("Message storage: Instagram 460 observer missing")
     val key = "Lcom/instagram/model/direct/DirectThreadKey;"
     val signatures = mapOf(
         "FR1" to listOf("LX/02Gy;", key, "Ljava/lang/Long;", "Z"),
@@ -19,7 +22,7 @@ internal fun installMessageStorage460() {
     )
     if (observer.interfaces.none { it == "LX/0JfR;" } || observer.fields.none {
             it.name == "A00" && it.type == "Lcom/instagram/common/session/UserSession;" && AccessFlags.PUBLIC.isSet(it.accessFlags)
-        }) return
+        }) throw PatchException("Message storage: Instagram 460 session shape changed")
     val methods = signatures.mapValues { (name, params) ->
         observer.methods.singleOrNull { it.name == name && it.parameterTypes.map(Any::toString) == params && it.returnType == "V" }
             ?: throw PatchException("Message storage: missing Instagram 460 $name callback")
@@ -44,4 +47,5 @@ internal fun installMessageStorage460() {
         method.addInstructions(0, call)
     }
     available.addInstructions(0, "const/4 v0, 0x1\nreturn v0")
+    println("Installed SHAIGRAM message storage on three Instagram 460 sync callbacks")
 }

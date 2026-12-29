@@ -26,12 +26,12 @@ jobs:
       - name: Generate patch list
         run: bash gradlew --stacktrace :patches:generatePatchesList
       - name: Test message storage
-        run: bash gradlew --stacktrace :extensions:instagram:testReleaseUnitTest --tests '*MessageArchiveTest' --tests '*MessageProviderPolicyTest' --tests '*MediaUrlPolicyTest'
+        run: bash gradlew --stacktrace :extensions:instagram:testDebugUnitTest --tests '*MessageArchiveTest' --tests '*MessageProviderPolicyTest' --tests '*MediaUrlPolicyTest'
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: SHAIGRAM-storage-tests-${{ github.run_number }}
-          path: extensions/instagram/build/test-results/testReleaseUnitTest/
+          path: extensions/instagram/build/test-results/testDebugUnitTest/
           if-no-files-found: warn
       - name: Build Android bundle
         run: bash gradlew --stacktrace :patches:buildAndroid

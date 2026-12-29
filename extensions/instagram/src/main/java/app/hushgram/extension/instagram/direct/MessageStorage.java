@@ -35,8 +35,12 @@ public final class MessageStorage {
     static boolean enabled(String account) { return preferences().getBoolean("enabled:" + account, false); }
     static long epoch(String account) { return preferences().getLong("epoch:" + account, 0); }
 
+    private static boolean current(String account, long epoch) {
+        return Utils.settingsReady() && enabled(account) && epoch == epoch(account);
+    }
+
     private static boolean live(String account, long epoch) {
-        return Utils.settingsReady() && !HushgramPause.isPaused() && enabled(account) && epoch == epoch(account);
+        return current(account, epoch) && !HushgramPause.isPaused();
     }
 
     static boolean visible(String account, String thread) {
@@ -117,7 +121,8 @@ public final class MessageStorage {
             row.sent = ChatHistory.millis(ChatMessages.time(message));
             row.removed = removed ? row.captured : 0;
             StoredDmMedia.Source source = StoredDmMedia.read(message);
-            io.execute(() -> persist(account, epoch, row, source));
+            try { io.execute(() -> persist(account, epoch, row, source)); }
+            catch (RejectedExecutionException full) { failed(account); }
         } catch (Throwable ignored) {}
     }
 
@@ -161,7 +166,7 @@ public final class MessageStorage {
     private static void download(String account, long epoch, String token, StoredDmMedia.Source source, File into) {
         File tmp = null;
         try {
-            if (!live(account, epoch)) return;
+            if (!live(account, epoch)) { interrupted(account, epoch, token); return; }
             File folder = into.getParentFile();
             if (!folder.isDirectory() && !folder.mkdirs()) throw new java.io.IOException();
             tmp = File.createTempFile(token, ".part", folder);
@@ -169,9 +174,10 @@ public final class MessageStorage {
             File completed = tmp;
             io.execute(() -> {
                 try {
-                    if (!live(account, epoch)) return;
+                    if (!current(account, epoch)) return;
                     try (MessageArchive archive = open(account)) {
                         if (archive.get(token) == null) return;
+                        if (HushgramPause.isPaused()) { archive.media(token, "failed", "", 0); return; }
                         if (mime != null && completed.isFile() && completed.renameTo(into)) {
                             archive.media(token, "saved", mime, into.length());
                             archive.prune();
@@ -185,13 +191,17 @@ public final class MessageStorage {
             });
             tmp = null;
         } catch (Exception e) {
-            queue(() -> {
-                if (!live(account, epoch)) return;
-                try (MessageArchive archive = open(account)) { archive.media(token, "failed", "", 0); }
-                catch (Exception ignored) {}
-                failed(account);
-            });
+            interrupted(account, epoch, token);
         } finally { if (tmp != null) tmp.delete(); }
+    }
+
+    private static void interrupted(String account, long epoch, String token) {
+        queue(() -> {
+            if (!current(account, epoch)) return;
+            try (MessageArchive archive = open(account)) { archive.media(token, "failed", "", 0); }
+            catch (Exception ignored) {}
+            failed(account);
+        });
     }
 
     public static void show(Activity activity) { show(activity, null); }
