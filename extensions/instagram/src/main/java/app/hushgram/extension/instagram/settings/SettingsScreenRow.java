@@ -90,9 +90,10 @@ final class SettingsScreenRow {
         if (likedFeed) addWithLine(column, likedFeedRow(context, colors), colors);
         column.addView(screen, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         if (settings) screen.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+            final java.util.WeakHashMap<View,Float> scaled=new java.util.WeakHashMap<>();
             final android.view.ViewTreeObserver.OnGlobalLayoutListener resize = () -> {
                 if (screen.isAttachedToWindow() && screen.getWidth()>0)
-                    normalizeIcons(screen,0,screen.getWidth(),screen.getResources().getDisplayMetrics().density,0,650);
+                    normalizeIcons(screen,0,screen.getWidth(),screen.getResources().getDisplayMetrics().density,0,650,scaled);
             };
             public void onViewAttachedToWindow(View v) {
                 v.getViewTreeObserver().addOnGlobalLayoutListener(resize);
@@ -316,13 +317,13 @@ final class SettingsScreenRow {
         }
     }
 
-    private static int normalizeIcons(View v,int left,int width,float density,int depth,int budget) {
+    private static int normalizeIcons(View v,int left,int width,float density,int depth,int budget,java.util.WeakHashMap<View,Float> scaled) {
         if (--budget<=0 || depth>32 || v.getVisibility()!=View.VISIBLE) return budget;
         if (v instanceof ViewGroup) {
             ViewGroup group=(ViewGroup)v;
             for(int i=0;i<group.getChildCount() && budget>0;i++) {
                 View child=group.getChildAt(i);
-                budget=normalizeIcons(child,left+child.getLeft()-group.getScrollX(),width,density,depth+1,budget);
+                budget=normalizeIcons(child,left+child.getLeft()-group.getScrollX(),width,density,depth+1,budget,scaled);
             }
         } else if (v instanceof android.widget.ImageView && v.getWidth()>0 && density>0) {
             android.widget.ImageView icon=(android.widget.ImageView)v;
@@ -331,12 +332,23 @@ final class SettingsScreenRow {
             float edge=width/density-x-w;
             boolean leading=x>=14 && x<=18 && w>=6 && w<=13 && Math.abs(w-h)<2;
             boolean arrow=edge>=14 && edge<=19 && w>=3 && w<=7 && h>=4 && h<=10;
+            Float prior=scaled.get(v);
+            if (prior!=null) {
+                if (v.getScaleX()==prior && v.getScaleY()==prior) {
+                    if (leading || arrow) return budget;
+                    v.setScaleX(1f);
+                    v.setScaleY(1f);
+                    if (android.os.Build.VERSION.SDK_INT>=28) v.resetPivot();
+                }
+                scaled.remove(v);
+            }
             if ((leading || arrow) && icon.getDrawable()!=null && !v.isClickable()
                     && v.getScaleX()==1f && v.getScaleY()==1f) {
                 float scale=Math.min(3f,(leading?24f:12f)/Math.max(w,h));
                 v.setPivotX((leading != (v.getLayoutDirection()==View.LAYOUT_DIRECTION_RTL))?0:v.getWidth());
                 v.setScaleX(scale);
                 v.setScaleY(scale);
+                scaled.put(v,scale);
             }
         }
         return budget;

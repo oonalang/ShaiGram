@@ -26,6 +26,16 @@ public final class InstantPhoto {
 
     public static synchronized int current() { return key; }
 
+    private static String username(Object photo) {
+        try {
+            Object user = photo.getClass().getField("A09").get(photo);
+            Object info = user.getClass().getField("A08").get(user);
+            String name = (String)info.getClass().getField("A7R").get(info);
+            if (name != null && name.matches("[a-zA-Z0-9._]{1,30}")) return name;
+        } catch (ReflectiveOperationException | RuntimeException ignored) {}
+        return "";
+    }
+
     public static synchronized void select(int id) {
         if (id != key || HushgramPause.isPaused()) return;
         Context context = Utils.getContext();
@@ -42,8 +52,12 @@ public final class InstantPhoto {
                 Object image = instant.getClass().getMethod("A00").invoke(instant);
                 if (image != null) {
                     String url = (String) image.getClass().getMethod("getUrl").invoke(image);
+                    String owner = username(instant);
+                    String account = app.hushgram.extension.instagram.direct.ChatAccounts.active();
+                    long viewed = System.currentTimeMillis();
                     if (url != null && url.startsWith("https://") &&
-                        MediaSave.savePhoto(context, Collections.singletonList(MediaSave.Rendition.of(url)), null)) return;
+                        MediaSave.savePictureBySize(context, Collections.singletonList(MediaSave.Rendition.of(url)), null,
+                            item -> app.hushgram.extension.instagram.settings.SavedInstants.published(context,account,owner,viewed,item))) return;
                 }
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {}

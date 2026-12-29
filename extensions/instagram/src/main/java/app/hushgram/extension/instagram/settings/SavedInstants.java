@@ -9,7 +9,13 @@ import java.text.DateFormat;
 import org.json.JSONArray;
 import app.hushgram.extension.instagram.direct.ChatAccounts;
 
-final class SavedInstants {
+public final class SavedInstants {
+    public static void published(Context context,String account,String owner,long viewed,String item) {
+        if (account==null || account.isEmpty() || item==null || !item.startsWith("content://")) return;
+        JSONArray row=new JSONArray().put(owner).put(viewed).put(item).put(false);
+        context.getSharedPreferences(KEY,0).edit().putString(account+"/"+item,row.toString()).apply();
+    }
+
     static final int PICK = 23461;
     private static final String KEY="saved_instants_v1";
     static boolean within(long when,long now,int days) {
@@ -42,7 +48,7 @@ final class SavedInstants {
         box.addView(filters);
         ListView list=new ListView(a);
         ArrayList<String> labels=new ArrayList<>();
-        for(JSONArray r:rows)labels.add("@"+r.optString(0)+"   ·   "+DateFormat.getDateInstance().format(new Date(r.optLong(1))));
+        for(JSONArray r:rows)labels.add((r.optString(0).isEmpty()?"Instant":"@"+r.optString(0))+"   ·   "+DateFormat.getDateInstance().format(new Date(r.optLong(1))));
         if(rows.isEmpty())labels.add("No saved Instants in this range");
         list.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_list_item_1,labels){
             public android.view.View getView(int i, android.view.View old, android.view.ViewGroup parent){
@@ -91,7 +97,7 @@ final class SavedInstants {
                 db.edit().remove(account+"/"+uri).apply();
                 boolean shared=false;
                 for(String key:db.getAll().keySet())if(key.endsWith("/"+uri))shared=true;
-                if(!shared)try{a.getContentResolver().releasePersistableUriPermission(uri,1);}catch(RuntimeException ignored){}
+                if(!shared && row.optBoolean(3,true))try{a.getContentResolver().releasePersistableUriPermission(uri,1);}catch(RuntimeException ignored){}
                 dialog.dismiss();open(page,days);
             }).setNegativeButton("Close",null).show();
         });
