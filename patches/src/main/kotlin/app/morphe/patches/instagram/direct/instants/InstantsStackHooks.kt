@@ -482,6 +482,21 @@ internal fun instantPhotoMenu460() {
     val add = code.getOrNull(profile + 2) as? FiveRegisterInstruction ?: return
     if (add.registerC != 11 || add.registerD != 2 || add.opcode != Opcode.INVOKE_VIRTUAL) return
     fun Method.edit() = mutableMethod(definingClass, name, parameterTypes.map(CharSequence::toString))
+    val transition = classDefByOrNull("LX/0QIN;")?.methods?.singleOrNull { it.name == "invoke" }
+        ?: refuse("Missing 460 Instant transition")
+    val vm = "Lcom/instagram/quicksnap/viewer/viewmodel/QuickSnapConsumptionViewModel;"
+    val sites = transition.implementation!!.instructions.toList().mapIndexedNotNull { i, ins ->
+        val ref = (ins as? ReferenceInstruction)?.reference as? MethodReference ?: return@mapIndexedNotNull null
+        if (ref.definingClass != vm || ref.name != "A0T" || ins !is FiveRegisterInstruction ||
+            ins.opcode != Opcode.INVOKE_STATIC || ref.parameterTypes.map(CharSequence::toString) !=
+            listOf("LX/01UQ;", "LX/078K;", vm, "Ljava/lang/Long;")) return@mapIndexedNotNull null
+        i to ins
+    }
+    if (sites.size != 2) refuse("Unexpected 460 Instant completion sites")
+    val advance = transition.edit()
+    for ((i, call) in sites.asReversed()) {
+        advance.addInstructions(i, "invoke-static {v${call.registerC}, v${call.registerF}}, ${helper}->finished(Ljava/lang/Object;Ljava/lang/Long;)V")
+    }
     val make = factory.edit()
     make.addInstructions(create, """
         const-string v2, "Download Instant"

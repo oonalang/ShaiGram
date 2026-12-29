@@ -3,6 +3,9 @@ package app.hushgram.extension.instagram.settings;
 import android.app.*;
 import android.content.*;
 import android.net.Uri;
+import java.io.File;
+import android.graphics.BitmapFactory;
+import app.hushgram.extension.instagram.download.InstantPhoto;
 import android.widget.*;
 import java.util.*;
 import java.text.DateFormat;
@@ -10,12 +13,68 @@ import org.json.JSONArray;
 import app.hushgram.extension.instagram.direct.ChatAccounts;
 
 public final class SavedInstants {
-    public static void published(Context context,String account,String owner,long viewed,String item) {
-        if (account==null || account.isEmpty() || item==null || !item.startsWith("content://")) return;
-        JSONArray row=new JSONArray().put(owner).put(viewed).put(item).put(false);
-        context.getSharedPreferences(KEY,0).edit().putString(account+"/"+item,row.toString()).apply();
+    private static final java.util.concurrent.ExecutorService images=java.util.concurrent.Executors.newSingleThreadExecutor();
+    public static boolean enabled(Context c,String account) {
+        return c.getSharedPreferences(KEY,0).getBoolean("auto:"+account,false);
     }
-
+    public static File local(Context c,String account,String id) {
+        if(!account.matches("[0-9]{1,30}") || !id.matches("[a-f0-9-]{36}"))throw new IllegalArgumentException();
+        return new File(new File(c.getNoBackupFilesDir(),"viewed-"+account),id);
+    }
+    public static void failed(Context c,String account) {
+        c.getSharedPreferences(KEY,0).edit().putLong("failed:"+account,System.currentTimeMillis()).apply();
+    }
+    public static void index(Context c,String account,String id,String owner,long time) {
+        SharedPreferences db=c.getSharedPreferences(KEY,0);
+        JSONArray row=new JSONArray().put(owner).put(time).put("local:"+id).put(false);
+        db.edit().putString(account+"/local:"+id,row.toString()).apply();
+        ArrayList<JSONArray> localRows=new ArrayList<>();
+        for(Map.Entry<String,?> e:db.getAll().entrySet()) {
+            if(!e.getKey().startsWith(account+"/local:"))continue;
+            try { localRows.add(new JSONArray((String)e.getValue())); }catch(Exception ignored){}
+        }
+        localRows.sort((x,y)->Long.compare(y.optLong(1),x.optLong(1)));
+        long total=0;
+        SharedPreferences.Editor edit=db.edit();
+        for(JSONArray entry:localRows) {
+            File f=local(c,account,entry.optString(2).substring(6));
+            total+=f.length();
+            if(total>(512L<<20) || time-entry.optLong(1)>365L*86400000L || !f.exists()) {
+                if(!f.exists() || f.delete())edit.remove(account+"/"+entry.optString(2));
+            }
+        }
+        edit.apply();
+    }
+    private static void preview(Activity a,String account,String id,String label, Runnable refresh) {
+        File file=local(a,account,id);
+        images.execute(()->{
+            BitmapFactory.Options o=new BitmapFactory.Options();
+            o.inJustDecodeBounds=true;
+            BitmapFactory.decodeFile(file.getPath(),o);
+            o.inSampleSize=1;
+            while(Math.max(o.outWidth,o.outHeight)/o.inSampleSize>1600)o.inSampleSize*=2;
+            o.inJustDecodeBounds=false;
+            android.graphics.Bitmap bitmap=BitmapFactory.decodeFile(file.getPath(),o);
+            a.runOnUiThread(()->{
+                if(a.isFinishing() || a.isDestroyed() || !account.equals(ChatAccounts.active()))return;
+                ImageView image=new ImageView(a);
+                image.setAdjustViewBounds(true);
+                image.setMaxHeight(a.getResources().getDisplayMetrics().heightPixels/2);
+                image.setImageBitmap(bitmap);
+                ShaiSheet sheet=new ShaiSheet(a).heading(label).setNegativeButton("Close",null);
+                if(bitmap!=null)sheet.setView(image).setPositiveButton("Download",(d,w)->InstantPhoto.export(a,account,id,o.outMimeType));
+                else sheet.setMessage("This photo is unavailable.");
+                sheet.setNeutralButton("Remove photo",(d,w)->{
+                    if(!account.equals(ChatAccounts.active()))return;
+                    if(file.exists() && !file.delete()){toast(a,"Could not remove photo");return;}
+                    a.getSharedPreferences(KEY,0).edit().remove(account+"/local:"+id).apply();
+                    refresh.run();
+                });
+                sheet.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SECURE);
+                sheet.show();
+            });
+        });
+    }
     static final int PICK = 23461;
     private static final String KEY="saved_instants_v1";
     static boolean within(long when,long now,int days) {
@@ -40,6 +99,15 @@ public final class SavedInstants {
         rows.sort((x,y)->Long.compare(y.optLong(1),x.optLong(1)));
         LinearLayout box=new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
+        boolean on=enabled(a,account);
+        TextView toggle=ShaiSheet.label(a,on?"Photo history  ·  On":"Photo history  ·  Off",16,ScreenColors.current().heading);
+        toggle.setPadding(0,0,0,ShaiSheet.dp(box,8));
+        toggle.setMinHeight(ShaiSheet.dp(box,48));
+        toggle.setGravity(Gravity.CENTER_VERTICAL);
+        box.addView(toggle);
+        if(db.getLong("failed:"+account,0)>0) {
+            box.addView(ShaiSheet.label(a,"Some photos could not be saved. "+DateFormat.getDateTimeInstance().format(new Date(db.getLong("failed:"+account,0))),13,ScreenColors.current().summary));
+        }
         LinearLayout filters=new LinearLayout(a);
         ScreenColors colors=ScreenColors.current();
         int pad=ShaiSheet.dp(box,12);
@@ -48,8 +116,8 @@ public final class SavedInstants {
         box.addView(filters);
         ListView list=new ListView(a);
         ArrayList<String> labels=new ArrayList<>();
-        for(JSONArray r:rows)labels.add((r.optString(0).isEmpty()?"Instant":"@"+r.optString(0))+"   ·   "+DateFormat.getDateInstance().format(new Date(r.optLong(1))));
-        if(rows.isEmpty())labels.add("No saved Instants in this range");
+        for(JSONArray r:rows)labels.add((r.optString(0).isEmpty()?"Instant":"@"+r.optString(0))+"   ·   "+DateFormat.getDateTimeInstance(DateFormat.SHORT,DateFormat.SHORT).format(new Date(r.optLong(1))));
+        if(rows.isEmpty())labels.add("No photos in this range");
         list.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_list_item_1,labels){
             public android.view.View getView(int i, android.view.View old, android.view.ViewGroup parent){
                 TextView t=ShaiSheet.label(a,getItem(i),16,rows.isEmpty()?colors.summary:colors.title);
@@ -63,7 +131,7 @@ public final class SavedInstants {
         list.setDivider(new android.graphics.drawable.ColorDrawable(colors.outline));
         list.setDividerHeight(1);
         box.addView(list,new LinearLayout.LayoutParams(-1,-2,1f));
-        ShaiSheet dialog=new ShaiSheet(a).heading("Saved Instants").setView(box)
+        ShaiSheet dialog=new ShaiSheet(a).heading("Viewed Instants").setView(box)
             .setNegativeButton("Close",null).setPositiveButton("Add file",(d,w)->{
                 if(!account.equals(ChatAccounts.active()))return;
                 Intent pick=new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
@@ -71,6 +139,16 @@ public final class SavedInstants {
                     .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION|Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try{page.startActivityForResult(pick,PICK);}catch(RuntimeException ex){toast(a,"File picker unavailable");}
             });
+        toggle.setOnClickListener(v->{
+            if(!account.equals(ChatAccounts.active()))return;
+            new ShaiSheet(a).heading(on?"Pause photo history?":"Enable photo history?")
+                .setMessage(on?"Your existing photos stay here.":"After you advance, SHAIGRAM downloads each viewed photo into private storage using mobile data or Wi-Fi. Only keep photos you have permission to save. Oldest photos are removed on new saves after 365 days or 512 MB.")
+                .setNegativeButton("Cancel",null).setPositiveButton(on?"Pause":"Enable",(d,w)->{
+                    if(!account.equals(ChatAccounts.active()))return;
+                    db.edit().putBoolean("auto:"+account,!on).remove("failed:"+account).apply();
+                    dialog.dismiss();open(page,days);
+                }).show();
+        });
         for(int n:new int[]{7,30,365}){
             TextView b=ShaiSheet.label(a,"",15,colors.title);
             b.setGravity(android.view.Gravity.CENTER);
@@ -85,6 +163,10 @@ public final class SavedInstants {
         list.setOnItemClickListener((parent,v,i,id)->{
             if(rows.isEmpty() || !account.equals(ChatAccounts.active()))return;
             JSONArray row=rows.get(i);
+            if(row.optString(2).startsWith("local:")) {
+                preview(a,account,row.optString(2).substring(6),labels.get(i),()->{dialog.dismiss();open(page,days);});
+                return;
+            }
             Uri uri=Uri.parse(row.optString(2));
             new ShaiSheet(a).heading(labels.get(i)).setPositiveButton("View",(d,w)->{
                 if(!account.equals(ChatAccounts.active()))return;

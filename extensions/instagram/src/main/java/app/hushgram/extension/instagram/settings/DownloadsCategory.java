@@ -45,8 +45,8 @@ final class DownloadsCategory {
             page.downloads = downloads;
             Row library = new Row(context);
             library.setPersistent(false);
-            library.setTitle("Saved Instants");
-            library.setSummary("Browse local copies by username and viewing date");
+            library.setTitle("Viewed Instants");
+            library.setSummary("Enable photo history or browse saved Instants by viewing date");
             library.setOnPreferenceClickListener(p -> { SavedInstants.open(page, 30); return true; });
             downloads.addPreference(library);
             if (build.contains(PatchFamily.VIDEO_DOWNLOAD)) {
