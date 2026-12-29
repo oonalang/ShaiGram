@@ -103,7 +103,7 @@ public final class SavedInstants {
         TextView toggle=ShaiSheet.label(a,on?"Photo history  ·  On":"Photo history  ·  Off",16,ScreenColors.current().heading);
         toggle.setPadding(0,0,0,ShaiSheet.dp(box,8));
         toggle.setMinHeight(ShaiSheet.dp(box,48));
-        toggle.setGravity(Gravity.CENTER_VERTICAL);
+        toggle.setGravity(android.view.Gravity.CENTER_VERTICAL);
         box.addView(toggle);
         if(db.getLong("failed:"+account,0)>0) {
             box.addView(ShaiSheet.label(a,"Some photos could not be saved. "+DateFormat.getDateTimeInstance().format(new Date(db.getLong("failed:"+account,0))),13,ScreenColors.current().summary));
