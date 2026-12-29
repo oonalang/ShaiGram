@@ -63,7 +63,10 @@ public final class MessageStorage {
 
     static MessageArchive open(String account) {
         MessageArchive archive = new MessageArchive(Utils.getContext(), account);
-        if (initialized.add(account)) archive.interrupted();
+        if (initialized.add(account)) {
+            try { archive.interrupted(); }
+            catch (RuntimeException e) { initialized.remove(account); archive.close(); throw e; }
+        }
         return archive;
     }
 

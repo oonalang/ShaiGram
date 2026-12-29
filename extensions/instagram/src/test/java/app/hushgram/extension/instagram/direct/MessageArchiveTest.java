@@ -25,7 +25,7 @@ public class MessageArchiveTest {
         archive = new MessageArchive(context, "101");
     }
 
-    @After public void close() { archive.close(); }
+    @After public void close() { if (archive != null) archive.close(); }
 
     private static MessageArchive.Row text(String thread, String message, String body, long time) {
         MessageArchive.Row row = MessageArchive.Row.of(thread, message, time);
