@@ -1,6 +1,7 @@
 package app.hushgram.extension.instagram.download;
 
 import android.content.Context;
+import app.hushgram.extension.instagram.direct.KeepInChat;
 import java.io.File;
 import java.net.URI;
 import java.util.function.BooleanSupplier;
@@ -29,18 +30,19 @@ public final class StoredDmMedia {
 
     public static Source read(Object message) {
         try {
-            if (DmMediaSave.visualMedia(message) != null) return null;
+            Object visual = DmMediaSave.visualMedia(message);
+            if (visual != null) {
+                if (KeepInChat.keptMedia(visual) || !"permanent".equals(KeepInChat.viewModeOf(visual))) return null;
+                return regular(KeepInChat.picture(visual));
+            }
             String audio = VoiceMessage.audio(message);
             if (audio != null) {
                 String mode = VoiceMessage.viewMode(message);
                 return "permanent".equals(mode) ? new Source(audio, Downloader.Kind.AUDIO, false) : null;
             }
             if (DmMediaSave.hasPlainMedia(message)) {
-                Object media = DmMediaSave.plainMedia(message);
-                MediaSave.Rendition video = MediaSave.picked(ReelDownload.renditions(media), true);
-                if (video != null) return new Source(video.url, Downloader.Kind.VIDEO, false);
-                MediaSave.Rendition picture = MediaSave.picked(StoryDownload.pictures(media), false);
-                if (picture != null) return new Source(picture.url, Downloader.Kind.IMAGE, false);
+                Source source = regular(DmMediaSave.plainMedia(message));
+                if (source != null) return source;
             }
             Object animation = field(message, "A0b");
             if (animation == null) {
@@ -68,6 +70,14 @@ public final class StoredDmMedia {
             }
         } catch (ReflectiveOperationException | RuntimeException ignored) {}
         return null;
+    }
+
+    private static Source regular(Object media) {
+        if (media == null) return null;
+        MediaSave.Rendition video = MediaSave.picked(ReelDownload.renditions(media), true);
+        if (video != null) return new Source(video.url, Downloader.Kind.VIDEO, false);
+        MediaSave.Rendition picture = MediaSave.picked(StoryDownload.pictures(media), false);
+        return picture == null ? null : new Source(picture.url, Downloader.Kind.IMAGE, false);
     }
 
     public static String fetch(Context context, Source source, File into, BooleanSupplier cancelled) {
