@@ -5,6 +5,11 @@
 package app.hushgram.extension.instagram.direct;
 
 import android.app.Activity;
+import android.app.Application;
+import android.app.NotificationManager;
+import android.os.Bundle;
+import android.service.notification.StatusBarNotification;
+import java.util.WeakHashMap;
 import android.app.Notification;
 import android.content.Context;
 import android.content.ContextWrapper;
@@ -47,8 +52,12 @@ public final class ChatBubbles {
     /** What Instagram's link for a chat's shortcut carries, and no other chat link does. */
     private static final String SHORTCUT_LINK = "conversation_shortcut";
     private static final int BUBBLE_TASK = Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
+    private static final String TASK_MARKER = "app.hushgram.bubble_task";
+    private static final WeakHashMap<Activity, Boolean> live = new WeakHashMap<>();
+    private static Application watched;
     private static final int OTHER_TASK =
-            Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK;
+            Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_CLEAR_TASK
+            | Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK;
 
     private ChatBubbles() {
     }
@@ -73,6 +82,7 @@ public final class ChatBubbles {
             if (ids.isEmpty() || kept(ids, ChatAccounts.clean(recipient))) return;
             Context context = Utils.getContext();
             if (context == null) return;
+            watch(context);
             offer(context, notification);
             if (summary != notification) offer(context, summary);
             if (others != null) {
@@ -92,11 +102,16 @@ public final class ChatBubbles {
      */
     public static void stay(@Nullable Context from, @Nullable Intent screen) {
         try {
-            if (screen == null || (screen.getFlags() & Intent.FLAG_ACTIVITY_NEW_TASK) == 0 || !on()) return;
+            if (screen == null || !on()) return;
             // A context with no activity behind it has to start a new task.
             Activity activity = activity(from);
             if (activity == null || !openedByBubble(activity)) return;
+            if (screen.getComponent() != null && !activity.getPackageName().equals(screen.getComponent().getPackageName())) return;
+            if (screen.getPackage() != null && !activity.getPackageName().equals(screen.getPackage())) return;
+            watch(Utils.getContext());
+            remember(activity);
             screen.setFlags(screen.getFlags() & ~OTHER_TASK);
+            if (activity.getTaskId() >= 0) screen.putExtra(TASK_MARKER, activity.getTaskId());
             HookStatus.counted(FamilyNames.CHAT_BUBBLES, STAYED);
         } catch (Throwable t) {
             HookStatus.threw(FamilyNames.CHAT_BUBBLES, STEP, t);
@@ -109,11 +124,59 @@ public final class ChatBubbles {
      */
     private static boolean openedByBubble(Activity activity) {
         Intent start = activity.getIntent();
+        if (start != null && start.hasExtra(TASK_MARKER) && activity.getTaskId() >= 0
+                && start.getIntExtra(TASK_MARKER, -1) == activity.getTaskId()) return true;
         if (start != null && (start.getFlags() & BUBBLE_TASK) == BUBBLE_TASK) {
             Uri link = start.getData();
             if (link != null && link.isHierarchical() && "true".equals(link.getQueryParameter(SHORTCUT_LINK))) return true;
         }
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && activity.isLaunchedFromBubble();
+    }
+
+    private static final Application.ActivityLifecycleCallbacks lifecycle = new Application.ActivityLifecycleCallbacks() {
+        public void onActivityPreCreated(Activity a, Bundle state) { remember(a); }
+        public void onActivityCreated(Activity a, Bundle state) { remember(a); }
+        public void onActivityResumed(Activity a) { remember(a); }
+        public void onActivityDestroyed(Activity a) { synchronized (ChatBubbles.class) { live.remove(a); } }
+        public void onActivityPaused(Activity a) {}
+        public void onActivityStarted(Activity a) {}
+        public void onActivityStopped(Activity a) {}
+        public void onActivitySaveInstanceState(Activity a, Bundle state) {}
+    };
+
+    private static synchronized void watch(Context context) {
+        Context app = context == null ? null : context.getApplicationContext();
+        if (!(app instanceof Application) || watched == app) return;
+        if (watched != null) watched.unregisterActivityLifecycleCallbacks(lifecycle);
+        live.clear();
+        watched = (Application) app;
+        watched.registerActivityLifecycleCallbacks(lifecycle);
+    }
+
+    private static synchronized void remember(Activity activity) {
+        try { if (openedByBubble(activity)) live.put(activity, true); }
+        catch (RuntimeException ignored) {}
+    }
+
+    public static boolean keepNotification(NotificationManager manager, String tag, int id) {
+        try {
+            if (Build.VERSION.SDK_INT < 30 || !on() || MessagesLock.messagesLocked()) return false;
+            boolean visible = false;
+            synchronized (ChatBubbles.class) {
+                for (Activity a : live.keySet()) if (!a.isFinishing() && !a.isDestroyed()) { visible = true; break; }
+            }
+            if (!visible) return false;
+            for (StatusBarNotification item : manager.getActiveNotifications()) {
+                if (item.getId() != id || !java.util.Objects.equals(item.getTag(), tag)) continue;
+                Notification n = item.getNotification();
+                if ((n.flags & Notification.FLAG_BUBBLE) == 0 || n.getBubbleMetadata() == null || !MessagesLock.isMessage(n)) return false;
+                String account = ChatLocks.accountOf(n);
+                if (account == null) account = ChatLocks.tagAccount(tag);
+                return account != null && account.equals(ChatAccounts.active()) && !MessagesLock.isHidden(n)
+                        && !ChatLocks.listedIn(n, tag);
+            }
+        } catch (Throwable ignored) {}
+        return false;
     }
 
     @Nullable

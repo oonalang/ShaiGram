@@ -234,6 +234,7 @@ public final class NotificationGroups {
 
     /** The cancel as Instagram made it, then the summaries counted again while the switch is on. */
     static synchronized void withdraw(NotificationManager manager, String tag, int id, BooleanSupplier on) {
+        if (app.hushgram.extension.instagram.direct.ChatBubbles.keepNotification(manager, tag, id)) return;
         manager.cancel(tag, id);
         pending.remove(new Name(tag, id));
         boolean grouping = false;
