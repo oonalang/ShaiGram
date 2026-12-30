@@ -40,4 +40,8 @@ public class WindowSizingTest {
         Host host=new Host(); host.windowed=true; host.setRequestedOrientation(1); WindowSizing.update(host,true);
         host.leave(); assertEquals(1,host.orientation);
     }
+    @Test public void aRequestDuringExitIsNotOverwritten() {
+        Host host=new Host(); host.enter(); host.windowed=false; host.setRequestedOrientation(0);
+        WindowSizing.update(host,false); assertEquals(0,host.orientation);
+    }
 }

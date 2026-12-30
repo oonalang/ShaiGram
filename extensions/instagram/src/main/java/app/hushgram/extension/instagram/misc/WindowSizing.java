@@ -17,7 +17,10 @@ public final class WindowSizing {
         try {
             State state = states.get(activity);
             if (state != null && state.adjusting) return orientation;
-            if (!activity.isInMultiWindowMode()) return orientation;
+            if (!activity.isInMultiWindowMode()) {
+                if (state != null) state.orientation = orientation;
+                return orientation;
+            }
             if (state == null) states.put(activity, new State(orientation));
             else state.orientation = orientation;
             return ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
