@@ -24,7 +24,9 @@ public class ChatBubbleLifetimeTest {
     private Activity bubble;
     private Intent forwarded;
     @Before public void setup() {
-        MessagesLock.resetForTests(); ChatAccounts.signInForTests("1234");
+        MessagesLock.resetForTests();
+        Settings.LOCK_MESSAGES.resetToDefault(); Settings.LOCKED_CHATS.resetToDefault(); Settings.HIDDEN_CHATS.resetToDefault();
+        ChatAccounts.signInForTests("1234");
         Settings.CHAT_BUBBLES.save(true); BaseSettings.PAUSED.save(false); PauseForTests.resume();
         manager=RuntimeEnvironment.getApplication().getSystemService(NotificationManager.class);
         manager.createNotificationChannel(new NotificationChannel("test", "Test", NotificationManager.IMPORTANCE_DEFAULT));
@@ -34,7 +36,8 @@ public class ChatBubbleLifetimeTest {
         forwarded=new Intent().setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TOP);
         ChatBubbles.stay(bubble,forwarded);
     }
-    @After public void cleanup() { bubble.finish(); manager.cancelAll(); MessagesLock.resetForTests(); Settings.CHAT_BUBBLES.resetToDefault(); }
+    @After public void cleanup() { bubble.finish(); manager.cancelAll(); MessagesLock.resetForTests(); Settings.CHAT_BUBBLES.resetToDefault();
+        Settings.LOCK_MESSAGES.resetToDefault(); Settings.LOCKED_CHATS.resetToDefault(); Settings.HIDDEN_CHATS.resetToDefault(); }
     private void post(boolean isBubble) {
         Notification n=new Notification.Builder(RuntimeEnvironment.getApplication(),"test").setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setCategory(Notification.CATEGORY_MESSAGE).setShortcutId("chat-555")
